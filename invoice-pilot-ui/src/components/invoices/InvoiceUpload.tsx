@@ -96,7 +96,7 @@ export function InvoiceUpload() {
     setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, ...patch } : j)));
   };
 
-  const runOne = async (job: UploadJob) => {
+  const runOne = async (job: UploadJob): Promise<{ ok: boolean; invoiceId?: string }> => {
     try {
       updateJob(job.id, { status: 'uploading', progress: 10 });
       const formData = new FormData();
@@ -138,9 +138,11 @@ export function InvoiceUpload() {
       updateJob(job.id, { status: 'processing', progress: 80, invoiceId: invoice.id });
       await processInvoice.mutateAsync(invoice.id);
       updateJob(job.id, { status: 'done', progress: 100 });
+      return { ok: true, invoiceId: invoice.id };
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Грешка';
       updateJob(job.id, { status: 'error', error: message });
+      return { ok: false };
     }
   };
 
@@ -155,19 +157,29 @@ export function InvoiceUpload() {
     }
     setIsRunning(true);
     const pending = jobs.filter((j) => j.status === 'pending' || j.status === 'error');
+    const successIds: string[] = [];
+    let failures = 0;
     for (const j of pending) {
-      await runOne({ ...j, status: 'pending' });
+      const result = await runOne({ ...j, status: 'pending' });
+      if (result.ok && result.invoiceId) successIds.push(result.invoiceId);
+      else failures += 1;
     }
     setIsRunning(false);
 
-    const latest = jobs;
-    const successes = latest.filter((j) => j.status === 'done' || j.invoiceId);
-    if (successes.length === 1 && successes[0].invoiceId) {
-      toast.success('Фактурата е обработена');
-      closeModal();
-      openDetail(successes[0].invoiceId);
-    } else if (successes.length > 1) {
-      toast.success(`Обработени ${successes.length} фактури`);
+    if (failures === 0 && successIds.length > 0) {
+      if (successIds.length === 1) {
+        toast.success('Фактурата е обработена');
+      } else {
+        toast.success(`Обработени ${successIds.length} фактури`);
+      }
+      setTimeout(() => {
+        closeModal();
+        if (successIds.length === 1) openDetail(successIds[0]);
+      }, 1000);
+    } else if (failures > 0 && successIds.length > 0) {
+      toast.error(`${successIds.length} успешни, ${failures} неуспешни — проверете ги грешките`);
+    } else if (failures > 0) {
+      toast.error(`${failures} неуспешни — проверете ги грешките`);
     }
   };
 
