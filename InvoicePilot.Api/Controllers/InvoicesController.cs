@@ -11,18 +11,18 @@ public class InvoicesController : ControllerBase
     private readonly IInvoiceService _service;
     private readonly ICompanyService _companyService;
     private readonly ClaudeService _claudeService;
-    private readonly IWebHostEnvironment _env;
+    private readonly IHttpClientFactory _httpClientFactory;
 
     public InvoicesController(
         IInvoiceService service,
         ICompanyService companyService,
         ClaudeService claudeService,
-        IWebHostEnvironment env)
+        IHttpClientFactory httpClientFactory)
     {
         _service = service;
         _companyService = companyService;
         _claudeService = claudeService;
-        _env = env;
+        _httpClientFactory = httpClientFactory;
     }
 
     [HttpGet]
@@ -73,20 +73,28 @@ public class InvoicesController : ControllerBase
 
         try
         {
-            var webRoot = _env.WebRootPath;
-            if (string.IsNullOrWhiteSpace(webRoot))
-                webRoot = Path.Combine(_env.ContentRootPath, "wwwroot");
+            var fileUrl = invoice.FileUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase)
+                ? invoice.FileUrl
+                : $"{Request.Scheme}://{Request.Host}{(invoice.FileUrl.StartsWith('/') ? "" : "/")}{invoice.FileUrl}";
 
-            var relative = invoice.FileUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
-            var filePath = Path.Combine(webRoot, relative);
+            byte[] bytes;
+            try
+            {
+                var httpClient = _httpClientFactory.CreateClient();
+                using var response = await httpClient.GetAsync(fileUrl);
+                if (!response.IsSuccessStatusCode)
+                    return BadRequest(new { message = $"Failed to download file from {fileUrl} (status {(int)response.StatusCode})" });
 
-            if (!System.IO.File.Exists(filePath))
-                return BadRequest(new { message = "File not found" });
+                bytes = await response.Content.ReadAsByteArrayAsync();
+            }
+            catch (Exception downloadEx)
+            {
+                return BadRequest(new { message = $"Could not download file: {downloadEx.Message}" });
+            }
 
-            var bytes = await System.IO.File.ReadAllBytesAsync(filePath);
             var base64 = Convert.ToBase64String(bytes);
 
-            var extension = Path.GetExtension(filePath).ToLowerInvariant();
+            var extension = Path.GetExtension(new Uri(fileUrl).AbsolutePath).ToLowerInvariant();
             var mimeType = extension switch
             {
                 ".pdf" => "application/pdf",

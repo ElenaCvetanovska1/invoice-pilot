@@ -17,6 +17,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddSingleton<ICompanyService, CompanyService>();
 builder.Services.AddSingleton<IInvoiceService, InvoiceService>();
 builder.Services.AddSingleton<ClaudeService>();
+builder.Services.AddHttpClient();
 
 const string CorsPolicy = "AllowUi";
 
