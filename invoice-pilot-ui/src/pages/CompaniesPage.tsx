@@ -11,8 +11,8 @@ export function CompaniesPage() {
 
   return (
     <Layout title="Фирми" subtitle="Управувајте со фирмите во вашето портфолио">
-      <div className="mb-6 flex items-center justify-between gap-4">
-        <div className="relative max-w-sm flex-1">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative w-full sm:max-w-sm sm:flex-1">
           <Search
             size={16}
             className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"

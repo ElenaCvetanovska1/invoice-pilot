@@ -46,7 +46,8 @@ export function InvoiceList({ type, search, companyFilter, statusFilter }: Invoi
 
   return (
     <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-      <table className="w-full">
+      <div className="overflow-x-auto">
+      <table className="w-full min-w-[900px]">
         <thead className="bg-slate-50">
           <tr className="text-left text-xs font-medium uppercase tracking-wider text-slate-500">
             <th className="px-4 py-3">Број</th>
@@ -130,6 +131,7 @@ export function InvoiceList({ type, search, companyFilter, statusFilter }: Invoi
           )}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

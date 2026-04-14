@@ -32,8 +32,8 @@ export function InvoiceDetail() {
   return (
     <div className="fixed inset-0 z-40">
       <div className="absolute inset-0 bg-slate-900/30 backdrop-blur-sm" onClick={close} />
-      <aside className="absolute right-0 top-0 flex h-full w-[480px] flex-col overflow-hidden bg-white shadow-2xl ring-1 ring-slate-200">
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+      <aside className="absolute right-0 top-0 flex h-full w-full flex-col overflow-hidden bg-white shadow-2xl ring-1 ring-slate-200 sm:w-[480px]">
+        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-4 sm:px-6">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="truncate text-lg font-semibold text-slate-900">
@@ -58,7 +58,7 @@ export function InvoiceDetail() {
         </div>
 
         {invoice && (
-          <div className="flex-1 overflow-y-auto px-6 py-5">
+          <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-6">
             <section>
               <h3 className="mb-3 text-sm font-semibold text-slate-900">Информации</h3>
               <dl className="space-y-2 text-sm">
@@ -124,7 +124,7 @@ export function InvoiceDetail() {
           </div>
         )}
 
-        <div className="border-t border-slate-200 px-6 py-4">
+        <div className="border-t border-slate-200 px-4 py-4 sm:px-6">
           <Button
             className="w-full"
             leftIcon={<Sparkles size={16} />}

@@ -32,8 +32,8 @@ export function InvoicesPage() {
 
   return (
     <Layout title="Фактури" subtitle="Управувајте со влезни и излезни фактури">
-      <div className="mb-6 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-1 self-start rounded-lg bg-slate-100 p-1">
           {tabs.map((tab) => (
             <button
               key={tab.value}
@@ -65,8 +65,8 @@ export function InvoicesPage() {
         </Button>
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="relative max-w-xs flex-1">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center">
+        <div className="relative sm:col-span-2 lg:max-w-xs lg:flex-1">
           <Search
             size={16}
             className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"

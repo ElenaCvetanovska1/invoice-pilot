@@ -71,20 +71,21 @@ export function Dashboard() {
       </div>
 
       <div className="mt-8 overflow-hidden rounded-lg border border-slate-200 bg-white">
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900">Последни фактури</h2>
-            <p className="text-xs text-slate-500">Последните 10 внесени фактури</p>
+        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-6">
+          <div className="min-w-0">
+            <h2 className="truncate text-base font-semibold text-slate-900 sm:text-lg">Последни фактури</h2>
+            <p className="hidden text-xs text-slate-500 sm:block">Последните 10 внесени фактури</p>
           </div>
           <button
             type="button"
             onClick={() => navigate('/invoices')}
-            className="flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700"
+            className="flex flex-shrink-0 items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700"
           >
-            Види ги сите <ArrowRight size={14} />
+            Сите <ArrowRight size={14} />
           </button>
         </div>
-        <table className="w-full text-sm">
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[640px] text-sm">
           <thead className="bg-slate-50">
             <tr className="text-left text-xs font-medium uppercase tracking-wider text-slate-500">
               <th className="px-6 py-3">Број</th>
@@ -132,6 +133,7 @@ export function Dashboard() {
             )}
           </tbody>
         </table>
+        </div>
       </div>
     </Layout>
   );
@@ -156,11 +158,11 @@ function StatCard({
   tone: 'blue' | 'violet' | 'amber' | 'red';
 }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-6">
-      <div className="flex items-start justify-between">
-        <div>
+    <div className="rounded-lg border border-slate-200 bg-white p-4 sm:p-6">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
           <p className="text-xs font-medium text-slate-500">{label}</p>
-          <p className="mt-2 text-3xl font-semibold text-slate-900">{value}</p>
+          <p className="mt-2 text-2xl font-semibold text-slate-900 sm:text-3xl">{value}</p>
         </div>
         <div
           className={`flex h-10 w-10 items-center justify-center rounded-lg ${toneBg[tone]}`}

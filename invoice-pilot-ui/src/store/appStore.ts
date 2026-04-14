@@ -20,6 +20,10 @@ interface AppState {
   detailInvoiceId: string | null;
   openInvoiceDetail: (id: string) => void;
   closeInvoiceDetail: () => void;
+
+  isMobileSidebarOpen: boolean;
+  openMobileSidebar: () => void;
+  closeMobileSidebar: () => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -41,4 +45,8 @@ export const useAppStore = create<AppState>((set) => ({
   detailInvoiceId: null,
   openInvoiceDetail: (id) => set({ detailInvoiceId: id }),
   closeInvoiceDetail: () => set({ detailInvoiceId: null }),
+
+  isMobileSidebarOpen: false,
+  openMobileSidebar: () => set({ isMobileSidebarOpen: true }),
+  closeMobileSidebar: () => set({ isMobileSidebarOpen: false }),
 }));
