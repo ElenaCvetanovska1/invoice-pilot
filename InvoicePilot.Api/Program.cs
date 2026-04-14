@@ -19,20 +19,20 @@ builder.Services.AddSingleton<IInvoiceService, InvoiceService>();
 builder.Services.AddSingleton<ClaudeService>();
 
 const string CorsPolicy = "AllowUi";
+
+var frontendUrl = Environment.GetEnvironmentVariable("FRONTEND_URL") 
+                  ?? "http://localhost:5173";
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy(CorsPolicy, policy =>
     {
-        policy.WithOrigins("http://localhost:5173")
+        policy.WithOrigins(frontendUrl)
               .AllowAnyHeader()
               .AllowAnyMethod();
     });
 });
 
-builder.WebHost.ConfigureKestrel(options =>
-{
-    options.ListenLocalhost(5001);
-});
 
 var app = builder.Build();
 
