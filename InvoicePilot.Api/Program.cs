@@ -37,10 +37,18 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+var uploadsDir = Path.Combine(app.Environment.ContentRootPath, "wwwroot", "uploads");
+Directory.CreateDirectory(uploadsDir);
+
 app.MapOpenApi();
 
 app.UseCors(CorsPolicy);
-app.UseStaticFiles();
+app.UseStaticFiles(new Microsoft.AspNetCore.Builder.StaticFileOptions
+{
+    FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(
+        Path.Combine(app.Environment.ContentRootPath, "wwwroot")),
+    RequestPath = ""
+});
 
 app.MapControllers();
 
