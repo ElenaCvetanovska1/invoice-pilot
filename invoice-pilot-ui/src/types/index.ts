@@ -54,6 +54,10 @@ export interface Invoice {
   totalAmount: number;
   vatRate: number;
   status: InvoiceStatus;
+  supplierTaxId?: string;
+  supplierBankAccount?: string;
+  paymentMethod?: string;
+  currency?: string;
   journalEntry?: JournalEntry;
   fileUrl?: string;
   notes?: string;

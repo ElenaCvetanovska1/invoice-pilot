@@ -1,3 +1,4 @@
+using InvoicePilot.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace InvoicePilot.Api.Controllers;
@@ -22,8 +23,7 @@ public class UploadController : ControllerBase
             return BadRequest(new { error = "Недостасува фајл" });
         }
 
-        var uploadsDir = Path.Combine(_env.ContentRootPath, "wwwroot", "uploads");
-        Directory.CreateDirectory(uploadsDir);
+        var uploadsDir = DataPaths.GetUploadsDir(_env);
 
         var ext = Path.GetExtension(file.FileName);
         var fileName = $"{Guid.NewGuid()}{ext}";

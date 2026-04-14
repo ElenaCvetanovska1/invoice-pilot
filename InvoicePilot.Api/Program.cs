@@ -1,4 +1,5 @@
 using InvoicePilot.Api.Services;
+using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -37,17 +38,21 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-var uploadsDir = Path.Combine(app.Environment.ContentRootPath, "wwwroot", "uploads");
-Directory.CreateDirectory(uploadsDir);
+var uploadsDir = DataPaths.GetUploadsDir(app.Environment);
 
 app.MapOpenApi();
 
 app.UseCors(CorsPolicy);
 app.UseStaticFiles(new Microsoft.AspNetCore.Builder.StaticFileOptions
 {
-    FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(
+    FileProvider = new PhysicalFileProvider(
         Path.Combine(app.Environment.ContentRootPath, "wwwroot")),
     RequestPath = ""
+});
+app.UseStaticFiles(new Microsoft.AspNetCore.Builder.StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(uploadsDir),
+    RequestPath = "/uploads"
 });
 
 app.MapControllers();

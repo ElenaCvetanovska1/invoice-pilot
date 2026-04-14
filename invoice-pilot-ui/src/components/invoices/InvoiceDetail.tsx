@@ -64,9 +64,19 @@ export function InvoiceDetail() {
               <dl className="space-y-2 text-sm">
                 <Row label="Фирма" value={company?.name ?? '—'} />
                 <Row label="Добавувач" value={invoice.supplier} />
+                {invoice.supplierTaxId && (
+                  <Row label="ЕДБ на добавувач" value={invoice.supplierTaxId} />
+                )}
                 <Row label="Купувач" value={invoice.customer} />
                 <Row label="Датум на фактура" value={formatDate(invoice.invoiceDate)} />
                 <Row label="Рок за плаќање" value={formatDate(invoice.dueDate)} />
+                {invoice.supplierBankAccount && (
+                  <Row label="Жиро-сметка" value={invoice.supplierBankAccount} />
+                )}
+                {invoice.paymentMethod && (
+                  <Row label="Начин на плаќање" value={invoice.paymentMethod} />
+                )}
+                <Row label="Валута" value={invoice.currency || 'MKD'} />
                 <Row label="Нето износ" value={formatCurrency(invoice.netAmount)} />
                 <Row label="ДДВ" value={`${formatCurrency(invoice.vatAmount)} (${invoice.vatRate}%)`} />
                 <Row

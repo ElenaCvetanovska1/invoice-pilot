@@ -5,12 +5,27 @@ namespace InvoicePilot.Api.Services;
 
 public class InvoiceService : IInvoiceService
 {
-    private readonly List<Invoice> _invoices = new();
+    private readonly List<Invoice> _invoices;
+    private readonly JsonStore<Invoice> _store;
+    private readonly object _lock = new();
 
-    public InvoiceService()
+    public InvoiceService(IWebHostEnvironment env)
     {
-        Seed();
+        var dataDir = DataPaths.GetDataDir(env);
+        _store = new JsonStore<Invoice>(Path.Combine(dataDir, "invoices.json"));
+        if (_store.Exists())
+        {
+            _invoices = _store.Load();
+        }
+        else
+        {
+            _invoices = new List<Invoice>();
+            Seed();
+            _store.Save(_invoices);
+        }
     }
+
+    private void Persist() => _store.Save(_invoices);
 
     public IEnumerable<InvoiceDto> GetAll(string? companyId, string? type, string? status)
     {
@@ -50,50 +65,74 @@ public class InvoiceService : IInvoiceService
             FileUrl = request.FileUrl,
             Notes = request.Notes,
         };
-        _invoices.Add(invoice);
+        lock (_lock)
+        {
+            _invoices.Add(invoice);
+            Persist();
+        }
         return ToDto(invoice);
     }
 
     public InvoiceDto? Update(string id, CreateInvoiceRequest request)
     {
-        var invoice = _invoices.FirstOrDefault(i => i.Id == id);
-        if (invoice is null) return null;
-        invoice.CompanyId = request.CompanyId;
-        invoice.Type = request.Type;
-        invoice.InvoiceNumber = request.InvoiceNumber;
-        invoice.InvoiceDate = request.InvoiceDate;
-        invoice.DueDate = request.DueDate;
-        invoice.Supplier = request.Supplier;
-        invoice.Customer = request.Customer;
-        invoice.Items = request.Items;
-        invoice.NetAmount = request.NetAmount;
-        invoice.VatAmount = request.VatAmount;
-        invoice.TotalAmount = request.TotalAmount;
-        invoice.VatRate = request.VatRate;
-        invoice.Status = request.Status;
-        invoice.FileUrl = request.FileUrl;
-        invoice.Notes = request.Notes;
-        return ToDto(invoice);
+        lock (_lock)
+        {
+            var invoice = _invoices.FirstOrDefault(i => i.Id == id);
+            if (invoice is null) return null;
+            invoice.CompanyId = request.CompanyId;
+            invoice.Type = request.Type;
+            invoice.InvoiceNumber = request.InvoiceNumber;
+            invoice.InvoiceDate = request.InvoiceDate;
+            invoice.DueDate = request.DueDate;
+            invoice.Supplier = request.Supplier;
+            invoice.Customer = request.Customer;
+            invoice.Items = request.Items;
+            invoice.NetAmount = request.NetAmount;
+            invoice.VatAmount = request.VatAmount;
+            invoice.TotalAmount = request.TotalAmount;
+            invoice.VatRate = request.VatRate;
+            invoice.Status = request.Status;
+            invoice.FileUrl = request.FileUrl;
+            invoice.Notes = request.Notes;
+            Persist();
+            return ToDto(invoice);
+        }
     }
 
     public bool Delete(string id)
     {
-        var invoice = _invoices.FirstOrDefault(i => i.Id == id);
-        if (invoice is null) return false;
-        _invoices.Remove(invoice);
-        return true;
+        lock (_lock)
+        {
+            var invoice = _invoices.FirstOrDefault(i => i.Id == id);
+            if (invoice is null) return false;
+            _invoices.Remove(invoice);
+            Persist();
+            return true;
+        }
     }
 
     public InvoiceDto? Process(string id)
     {
-        var invoice = _invoices.FirstOrDefault(i => i.Id == id);
-        if (invoice is null) return null;
-        invoice.Status = "processed";
-        invoice.JournalEntry = BuildJournalEntry(invoice);
-        return ToDto(invoice);
+        lock (_lock)
+        {
+            var invoice = _invoices.FirstOrDefault(i => i.Id == id);
+            if (invoice is null) return null;
+            invoice.Status = "processed";
+            invoice.JournalEntry = BuildJournalEntry(invoice);
+            Persist();
+            return ToDto(invoice);
+        }
     }
 
     public InvoiceDto? UpdateFromClaude(string id, ClaudeInvoiceResult result)
+    {
+        lock (_lock)
+        {
+            return UpdateFromClaudeCore(id, result);
+        }
+    }
+
+    private InvoiceDto? UpdateFromClaudeCore(string id, ClaudeInvoiceResult result)
     {
         var invoice = _invoices.FirstOrDefault(i => i.Id == id);
         if (invoice is null) return null;
@@ -116,6 +155,15 @@ public class InvoiceService : IInvoiceService
         invoice.TotalAmount = result.TotalAmount ?? 0m;
         invoice.VatRate = result.VatRate ?? 0m;
 
+        if (!string.IsNullOrWhiteSpace(result.SupplierTaxId))
+            invoice.SupplierTaxId = result.SupplierTaxId;
+        if (!string.IsNullOrWhiteSpace(result.SupplierBankAccount))
+            invoice.SupplierBankAccount = result.SupplierBankAccount;
+        if (!string.IsNullOrWhiteSpace(result.PaymentMethod))
+            invoice.PaymentMethod = result.PaymentMethod;
+        if (!string.IsNullOrWhiteSpace(result.Currency))
+            invoice.Currency = result.Currency;
+
         invoice.Items = result.Items.Select(item => new InvoiceItem
         {
             Description = item.Description ?? string.Empty,
@@ -129,6 +177,7 @@ public class InvoiceService : IInvoiceService
 
         invoice.Status = "processed";
         invoice.JournalEntry = BuildJournalEntry(invoice);
+        Persist();
 
         return ToDto(invoice);
     }
@@ -217,6 +266,10 @@ public class InvoiceService : IInvoiceService
         TotalAmount = i.TotalAmount,
         VatRate = i.VatRate,
         Status = i.Status,
+        SupplierTaxId = i.SupplierTaxId,
+        SupplierBankAccount = i.SupplierBankAccount,
+        PaymentMethod = i.PaymentMethod,
+        Currency = i.Currency,
         JournalEntry = i.JournalEntry,
         FileUrl = i.FileUrl,
         Notes = i.Notes,

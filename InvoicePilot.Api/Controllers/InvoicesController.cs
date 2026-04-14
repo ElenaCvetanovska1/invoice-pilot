@@ -73,12 +73,18 @@ public class InvoicesController : ControllerBase
 
         try
         {
-            var wwwroot = Path.Combine(_env.ContentRootPath, "wwwroot");
-            var relative = invoice.FileUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
-            var filePath = Path.Combine(wwwroot, relative);
+            var fileName = Path.GetFileName(invoice.FileUrl);
+            var uploadsDir = DataPaths.GetUploadsDir(_env);
+            var filePath = Path.Combine(uploadsDir, fileName);
 
             if (!System.IO.File.Exists(filePath))
-                return BadRequest(new { message = $"File not found on disk at {filePath}" });
+            {
+                var legacyPath = Path.Combine(_env.ContentRootPath, "wwwroot", "uploads", fileName);
+                if (System.IO.File.Exists(legacyPath))
+                    filePath = legacyPath;
+                else
+                    return BadRequest(new { message = $"File not found on disk at {filePath}" });
+            }
 
             var bytes = await System.IO.File.ReadAllBytesAsync(filePath);
             var base64 = Convert.ToBase64String(bytes);

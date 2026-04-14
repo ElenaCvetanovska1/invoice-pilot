@@ -5,11 +5,24 @@ namespace InvoicePilot.Api.Services;
 
 public class CompanyService : ICompanyService
 {
-    private readonly List<Company> _companies = new();
+    private readonly List<Company> _companies;
+    private readonly JsonStore<Company> _store;
+    private readonly object _lock = new();
 
-    public CompanyService()
+    public CompanyService(IWebHostEnvironment env)
     {
-        Seed();
+        var dataDir = DataPaths.GetDataDir(env);
+        _store = new JsonStore<Company>(Path.Combine(dataDir, "companies.json"));
+        if (_store.Exists())
+        {
+            _companies = _store.Load();
+        }
+        else
+        {
+            _companies = new List<Company>();
+            Seed();
+            _store.Save(_companies);
+        }
     }
 
     internal List<Company> GetRaw() => _companies;
@@ -36,32 +49,44 @@ public class CompanyService : ICompanyService
             BusinessType = request.BusinessType,
             AiContext = request.AiContext,
         };
-        _companies.Add(company);
+        lock (_lock)
+        {
+            _companies.Add(company);
+            _store.Save(_companies);
+        }
         return ToDto(company);
     }
 
     public CompanyDto? Update(string id, CreateCompanyRequest request)
     {
-        var company = _companies.FirstOrDefault(c => c.Id == id);
-        if (company is null) return null;
-        company.Name = request.Name;
-        company.TaxId = request.TaxId;
-        company.Address = request.Address;
-        company.City = request.City;
-        company.Phone = request.Phone;
-        company.Email = request.Email;
-        company.BankAccount = request.BankAccount;
-        company.BusinessType = request.BusinessType;
-        company.AiContext = request.AiContext;
-        return ToDto(company);
+        lock (_lock)
+        {
+            var company = _companies.FirstOrDefault(c => c.Id == id);
+            if (company is null) return null;
+            company.Name = request.Name;
+            company.TaxId = request.TaxId;
+            company.Address = request.Address;
+            company.City = request.City;
+            company.Phone = request.Phone;
+            company.Email = request.Email;
+            company.BankAccount = request.BankAccount;
+            company.BusinessType = request.BusinessType;
+            company.AiContext = request.AiContext;
+            _store.Save(_companies);
+            return ToDto(company);
+        }
     }
 
     public bool Delete(string id)
     {
-        var company = _companies.FirstOrDefault(c => c.Id == id);
-        if (company is null) return false;
-        _companies.Remove(company);
-        return true;
+        lock (_lock)
+        {
+            var company = _companies.FirstOrDefault(c => c.Id == id);
+            if (company is null) return false;
+            _companies.Remove(company);
+            _store.Save(_companies);
+            return true;
+        }
     }
 
     private static CompanyDto ToDto(Company c) => new()

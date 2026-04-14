@@ -46,7 +46,7 @@ export function Header({ title, subtitle }: HeaderProps) {
           <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-blue-500" />
         </button>
         <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-blue-500 text-sm font-semibold text-white">
-          АК
+          АЈ
         </div>
       </div>
     </header>

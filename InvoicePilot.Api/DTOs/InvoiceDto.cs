@@ -18,6 +18,10 @@ public class InvoiceDto
     public decimal TotalAmount { get; set; }
     public decimal VatRate { get; set; }
     public string Status { get; set; } = "unprocessed";
+    public string? SupplierTaxId { get; set; }
+    public string? SupplierBankAccount { get; set; }
+    public string? PaymentMethod { get; set; }
+    public string? Currency { get; set; }
     public JournalEntry? JournalEntry { get; set; }
     public string? FileUrl { get; set; }
     public string? Notes { get; set; }

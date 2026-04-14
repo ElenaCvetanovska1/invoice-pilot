@@ -1,12 +1,13 @@
-import { ArrowRight, Building2, FileDown, FileUp, Plus, Upload, Wallet } from 'lucide-react';
+import { ArrowRight, Building2, FileDown, FileUp, Plus, Trash2, Upload, Wallet } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { Layout } from '@/components/layout/Layout';
 import { InvoiceStatusBadge, InvoiceTypeBadge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { SkeletonRow } from '@/components/ui/SkeletonRow';
 import { useCompanies } from '@/hooks/useCompanies';
-import { useInvoices } from '@/hooks/useInvoices';
+import { useDeleteInvoice, useInvoices } from '@/hooks/useInvoices';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { useAppStore } from '@/store/appStore';
 
@@ -14,9 +15,21 @@ export function Dashboard() {
   const navigate = useNavigate();
   const { data: companies = [] } = useCompanies();
   const { data: invoices = [], isLoading } = useInvoices();
+  const deleteInvoice = useDeleteInvoice();
   const openCompanyModal = useAppStore((s) => s.openCompanyModal);
   const openUploadModal = useAppStore((s) => s.openUploadModal);
   const openDetail = useAppStore((s) => s.openInvoiceDetail);
+
+  const handleDelete = async (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    if (!confirm('Дали сте сигурни дека сакате да ја избришете оваа фактура?')) return;
+    try {
+      await deleteInvoice.mutateAsync(id);
+      toast.success('Фактурата е избришана');
+    } catch {
+      toast.error('Грешка при бришење');
+    }
+  };
 
   const incoming = invoices.filter((i) => i.type === 'incoming');
   const outgoing = invoices.filter((i) => i.type === 'outgoing');
@@ -94,14 +107,15 @@ export function Dashboard() {
               <th className="px-6 py-3 text-right">Износ</th>
               <th className="px-6 py-3">Статус</th>
               <th className="px-6 py-3">Датум</th>
+              <th className="px-6 py-3 text-right">Акции</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {isLoading ? (
-              Array.from({ length: 5 }).map((_, i) => <SkeletonRow key={i} columns={6} />)
+              Array.from({ length: 5 }).map((_, i) => <SkeletonRow key={i} columns={7} />)
             ) : recentInvoices.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-6 py-12 text-center text-sm text-slate-500">
+                <td colSpan={7} className="px-6 py-12 text-center text-sm text-slate-500">
                   Сè уште нема фактури
                 </td>
               </tr>
@@ -127,6 +141,16 @@ export function Dashboard() {
                   </td>
                   <td className="px-6 py-3 text-slate-600">
                     {formatDate(invoice.invoiceDate)}
+                  </td>
+                  <td className="px-6 py-3 text-right">
+                    <button
+                      type="button"
+                      onClick={(e) => handleDelete(e, invoice.id)}
+                      className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-500"
+                      aria-label="Избриши"
+                    >
+                      <Trash2 size={16} />
+                    </button>
                   </td>
                 </tr>
               ))
