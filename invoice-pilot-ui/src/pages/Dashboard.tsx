@@ -1,199 +1,569 @@
-import { ArrowRight, Building2, FileDown, FileUp, Plus, Trash2, Upload, Wallet } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import {
+  Camera,
+  CheckCircle2,
+  FileText,
+  Image as ImageIcon,
+  Loader2,
+  Sparkles,
+  Upload,
+  X,
+  XCircle,
+} from 'lucide-react';
+import { useRef, useState } from 'react';
+import { useDropzone } from 'react-dropzone';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Layout } from '@/components/layout/Layout';
-import { InvoiceStatusBadge, InvoiceTypeBadge } from '@/components/ui/Badge';
+import { InvoiceTypeBadge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { SkeletonRow } from '@/components/ui/SkeletonRow';
 import { useCompanies } from '@/hooks/useCompanies';
-import { useDeleteInvoice, useInvoices } from '@/hooks/useInvoices';
+import { useCreateInvoice, useInvoices, useProcessInvoice } from '@/hooks/useInvoices';
+import { api } from '@/lib/api';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { useAppStore } from '@/store/appStore';
+import type { InvoiceType } from '@/types';
+
+type JobStatus = 'pending' | 'uploading' | 'processing' | 'done' | 'error';
+
+interface UploadJob {
+  id: string;
+  file: File;
+  preview: string | null;
+  status: JobStatus;
+  progress: number;
+  error?: string;
+  invoiceId?: string;
+}
+
+const MAX_SIZE = 10 * 1024 * 1024;
 
 export function Dashboard() {
   const navigate = useNavigate();
   const { data: companies = [] } = useCompanies();
-  const { data: invoices = [], isLoading } = useInvoices();
-  const deleteInvoice = useDeleteInvoice();
-  const openCompanyModal = useAppStore((s) => s.openCompanyModal);
-  const openUploadModal = useAppStore((s) => s.openUploadModal);
+  const { data: invoices = [] } = useInvoices();
+  const createInvoice = useCreateInvoice();
+  const processInvoice = useProcessInvoice();
   const openDetail = useAppStore((s) => s.openInvoiceDetail);
 
-  const handleDelete = async (e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
-    if (!confirm('Дали сте сигурни дека сакате да ја избришете оваа фактура?')) return;
+  const [jobs, setJobs] = useState<UploadJob[]>([]);
+  const [companyId, setCompanyId] = useState<string>('');
+  const [type, setType] = useState<InvoiceType>('incoming');
+  const [isRunning, setIsRunning] = useState(false);
+  const [tab, setTab] = useState<'unprocessed' | 'processed'>('unprocessed');
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+
+  const addFiles = (files: File[]) => {
+    // If there are completed jobs from a previous batch, clear them before adding new.
+    setJobs((prev) => prev.filter((j) => j.status !== 'done'));
+    const accepted: UploadJob[] = [];
+    for (const f of files) {
+      if (f.size > MAX_SIZE) {
+        toast.error(`${f.name}: премногу голем (макс 10MB)`);
+        continue;
+      }
+      const job: UploadJob = {
+        id: `${f.name}-${f.size}-${Date.now()}-${Math.random()}`,
+        file: f,
+        preview: null,
+        status: 'pending',
+        progress: 0,
+      };
+      if (f.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const url = reader.result as string;
+          setJobs((prev) => prev.map((j) => (j.id === job.id ? { ...j, preview: url } : j)));
+        };
+        reader.readAsDataURL(f);
+      }
+      accepted.push(job);
+    }
+    if (accepted.length) setJobs((prev) => [...prev, ...accepted]);
+  };
+
+  const { getRootProps, getInputProps, isDragActive, open: openFilePicker } = useDropzone({
+    multiple: true,
+    maxSize: MAX_SIZE,
+    noClick: true,
+    accept: {
+      'application/pdf': ['.pdf'],
+      'image/jpeg': ['.jpg', '.jpeg'],
+      'image/png': ['.png'],
+      'image/webp': ['.webp'],
+    },
+    onDrop: (accepted) => addFiles(accepted),
+    onDropRejected: () => toast.error('Непоздржан формат или премногу голем фајл.'),
+  });
+
+  const handleCameraChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length) addFiles(files);
+    e.target.value = '';
+  };
+
+  const removeJob = (id: string) => setJobs((prev) => prev.filter((j) => j.id !== id));
+
+  const updateJob = (id: string, patch: Partial<UploadJob>) =>
+    setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, ...patch } : j)));
+
+  const runOne = async (job: UploadJob) => {
     try {
-      await deleteInvoice.mutateAsync(id);
-      toast.success('Фактурата е избришана');
-    } catch {
-      toast.error('Грешка при бришење');
+      updateJob(job.id, { status: 'uploading', progress: 10 });
+      const formData = new FormData();
+      formData.append('file', job.file);
+      const { data: uploadResult } = await api.post<{ fileUrl: string }>(
+        '/api/upload',
+        formData,
+        {
+          headers: { 'Content-Type': 'multipart/form-data' },
+          onUploadProgress: (e) => {
+            if (e.total) {
+              const p = 10 + Math.round((e.loaded / e.total) * 50);
+              updateJob(job.id, { progress: p });
+            }
+          },
+        }
+      );
+
+      const company = companies.find((c) => c.id === companyId);
+      updateJob(job.id, { progress: 65 });
+
+      const invoice = await createInvoice.mutateAsync({
+        companyId,
+        type,
+        invoiceNumber: `F-${Date.now().toString().slice(-6)}`,
+        invoiceDate: new Date().toISOString().slice(0, 10),
+        dueDate: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
+        supplier: type === 'incoming' ? 'Непознат добавувач' : company?.name ?? '',
+        customer: type === 'incoming' ? company?.name ?? '' : 'Непознат купувач',
+        items: [],
+        netAmount: 0,
+        vatAmount: 0,
+        totalAmount: 0,
+        vatRate: 18,
+        status: 'unprocessed',
+        fileUrl: uploadResult.fileUrl,
+      });
+
+      updateJob(job.id, { status: 'processing', progress: 85, invoiceId: invoice.id });
+      await processInvoice.mutateAsync(invoice.id);
+      updateJob(job.id, { status: 'done', progress: 100, invoiceId: invoice.id });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Грешка';
+      updateJob(job.id, { status: 'error', error: message });
     }
   };
 
-  const incoming = invoices.filter((i) => i.type === 'incoming');
-  const outgoing = invoices.filter((i) => i.type === 'outgoing');
-  const unpaid = invoices.filter((i) => i.status !== 'paid');
+  const runAll = async () => {
+    if (!companyId) {
+      toast.error('Изберете фирма пред обработка');
+      return;
+    }
+    const pending = jobs.filter((j) => j.status === 'pending' || j.status === 'error');
+    if (pending.length === 0) return;
+    setIsRunning(true);
+    for (const j of pending) {
+      await runOne(j);
+    }
+    setIsRunning(false);
+  };
 
-  const recentInvoices = [...invoices]
+  const pendingCount = jobs.filter((j) => j.status === 'pending' || j.status === 'error').length;
+  const allDone = jobs.length > 0 && jobs.every((j) => j.status === 'done');
+
+  const unprocessed = invoices.filter((i) => i.status === 'unprocessed');
+  const processed = invoices.filter((i) => i.status !== 'unprocessed');
+  const visible = (tab === 'unprocessed' ? unprocessed : processed)
+    .slice()
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice(0, 10);
+    .slice(0, 12);
 
   const companyName = (id: string) => companies.find((c) => c.id === id)?.name ?? '—';
 
   return (
-    <Layout title="Контролна табла" subtitle="Преглед на вашите фактури и активности">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          icon={Building2}
-          label="Вкупно фирми"
-          value={companies.length.toString()}
-          tone="blue"
-        />
-        <StatCard
-          icon={FileDown}
-          label="Влезни фактури"
-          value={incoming.length.toString()}
-          tone="violet"
-        />
-        <StatCard
-          icon={FileUp}
-          label="Излезни фактури"
-          value={outgoing.length.toString()}
-          tone="amber"
-        />
-        <StatCard
-          icon={Wallet}
-          label="Неплатени"
-          value={unpaid.length.toString()}
-          tone="red"
-        />
-      </div>
+    <Layout title="Почетна" subtitle="Прикачи, обработи и следи ги твоите фактури">
+      {/* HERO — navy luxury, responsive */}
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 p-6 shadow-[0_16px_50px_-18px_rgba(15,23,42,0.7)] sm:p-8 lg:p-10">
+        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-amber-400/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-28 -left-28 h-80 w-80 rounded-full bg-indigo-500/20 blur-3xl" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-300/50 to-transparent" />
 
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <Button leftIcon={<Plus size={16} />} onClick={() => openCompanyModal(null)}>
-          Додај фирма
-        </Button>
-        <Button
-          variant="secondary"
-          leftIcon={<Upload size={16} />}
-          onClick={openUploadModal}
-        >
-          Прикачи фактура
-        </Button>
-      </div>
+        <div className="relative">
+          {/* Header */}
+          <div className="mb-5 flex items-center gap-2 sm:mb-6">
+            <span className="h-1 w-1 rounded-full bg-amber-300" />
+            <span className="text-[10px] font-medium uppercase tracking-[0.24em] text-amber-200/90 sm:text-xs">
+              InvoicePilot · Нова фактура
+            </span>
+          </div>       
 
-      <div className="mt-8 overflow-hidden rounded-lg border border-slate-200 bg-white">
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-6">
-          <div className="min-w-0">
-            <h2 className="truncate text-base font-semibold text-slate-900 sm:text-lg">Последни фактури</h2>
-            <p className="hidden text-xs text-slate-500 sm:block">Последните 10 внесени фактури</p>
+          {/* Content grid */}
+          <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-[1fr_300px] lg:gap-5">
+            {/* Drop zone */}
+            <div
+              {...getRootProps()}
+              className={`group relative rounded-xl border border-dashed transition ${
+                isDragActive
+                  ? 'border-amber-300 bg-white/[0.08]'
+                  : 'border-white/15 bg-white/[0.04] hover:border-white/25 hover:bg-white/[0.06]'
+              }`}
+            >
+              <input {...getInputProps()} />
+              <div className="flex flex-col items-center justify-center px-6 py-8 text-center sm:py-10">
+                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-amber-200 to-amber-400 text-slate-900 shadow-lg shadow-amber-500/25 sm:h-14 sm:w-14">
+                  <Upload size={20} strokeWidth={2.25} />
+                </div>
+                <p className="text-sm font-medium text-white sm:text-base">
+                  Повлечи ги фактурите овде
+                </p>
+                <p className="mt-1 text-[11px] text-slate-400 sm:text-xs">
+                  PDF, JPG, PNG, WEBP · до 10MB
+                </p>
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={openFilePicker}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-white px-4 py-2 text-xs font-semibold text-slate-900 shadow-md shadow-black/10 transition hover:bg-amber-50"
+                  >
+                    <Upload size={13} />
+                    Избери фајлови
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => cameraInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-xs font-medium text-white backdrop-blur transition hover:bg-white/10"
+                  >
+                    <Camera size={13} />
+                    Камера
+                  </button>
+                  <input
+                    ref={cameraInputRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    multiple
+                    className="hidden"
+                    onChange={handleCameraChange}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Metadata */}
+            <div className="flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 backdrop-blur">
+              <div>
+                <label className="mb-1.5 block text-[10px] font-medium uppercase tracking-[0.2em] text-slate-400">
+                  Фирма
+                </label>
+                <select
+                  value={companyId}
+                  onChange={(e) => setCompanyId(e.target.value)}
+                  disabled={isRunning}
+                  className="h-10 w-full rounded-lg border border-white/15 bg-white/[0.06] px-3 text-sm text-white backdrop-blur focus:border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-300/20 disabled:opacity-60"
+                >
+                  <option value="" className="bg-slate-900">
+                    — Изберете фирма —
+                  </option>
+                  {companies.map((company) => (
+                    <option key={company.id} value={company.id} className="bg-slate-900">
+                      {company.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-[10px] font-medium uppercase tracking-[0.2em] text-slate-400">
+                  Тип на фактура
+                </label>
+                <div className="inline-flex w-full rounded-lg border border-white/15 bg-white/[0.04] p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setType('incoming')}
+                    disabled={isRunning}
+                    className={`flex-1 rounded-md px-3 py-2 text-xs font-medium transition ${
+                      type === 'incoming'
+                        ? 'bg-gradient-to-b from-amber-200 to-amber-400 text-slate-900 shadow'
+                        : 'text-slate-300 hover:text-white'
+                    }`}
+                  >
+                    Влезна
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setType('outgoing')}
+                    disabled={isRunning}
+                    className={`flex-1 rounded-md px-3 py-2 text-xs font-medium transition ${
+                      type === 'outgoing'
+                        ? 'bg-gradient-to-b from-amber-200 to-amber-400 text-slate-900 shadow'
+                        : 'text-slate-300 hover:text-white'
+                    }`}
+                  >
+                    Излезна
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* STAGING */}
+      {jobs.length > 0 && (
+        <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-slate-900 sm:text-lg">
+                {allDone
+                  ? 'Обработени фактури'
+                  : pendingCount === 0 && isRunning
+                    ? 'Во обработка'
+                    : 'Подготвени за обработка'}
+              </h2>
+              <p className="text-xs text-slate-500">
+                {allDone
+                  ? 'Кликни на фактура за да ја отвориш · додади нови за да ги замениш'
+                  : `${jobs.length} фајл${jobs.length === 1 ? '' : 'а'} во редица`}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              {!isRunning && pendingCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setJobs([])}
+                  className="rounded-lg px-3 py-2 text-xs font-medium text-slate-500 hover:bg-slate-100"
+                >
+                  Исчисти
+                </button>
+              )}
+              {allDone ? (
+                <Button
+                  variant="secondary"
+                  onClick={() => setJobs([])}
+                  leftIcon={<X size={16} />}
+                >
+                  Затвори
+                </Button>
+              ) : (
+                <Button
+                  onClick={runAll}
+                  disabled={isRunning || pendingCount === 0}
+                  leftIcon={isRunning ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
+                >
+                  {isRunning ? 'Обработува...' : `Обработи ${pendingCount > 0 ? `(${pendingCount})` : ''}`}
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {jobs.map((job) => {
+              const isDone = job.status === 'done' && job.invoiceId;
+              const isBusy = job.status === 'uploading' || job.status === 'processing';
+              const clickable = isDone && !isRunning;
+              return (
+                <li key={job.id}>
+                  <div
+                    role={clickable ? 'button' : undefined}
+                    tabIndex={clickable ? 0 : undefined}
+                    onClick={clickable ? () => openDetail(job.invoiceId!) : undefined}
+                    onKeyDown={
+                      clickable
+                        ? (e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              openDetail(job.invoiceId!);
+                            }
+                          }
+                        : undefined
+                    }
+                    className={`group relative flex items-center gap-3 rounded-xl border p-3 transition ${
+                      isDone
+                        ? 'border-emerald-200 bg-gradient-to-br from-emerald-50/60 to-white'
+                        : job.status === 'error'
+                          ? 'border-red-200 bg-gradient-to-br from-red-50/60 to-white'
+                          : 'border-slate-200 bg-gradient-to-br from-white to-slate-50'
+                    } ${
+                      clickable
+                        ? 'cursor-pointer hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md'
+                        : isBusy
+                          ? 'cursor-wait'
+                          : ''
+                    }`}
+                  >
+                    <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 ring-1 ring-slate-200">
+                      {job.preview ? (
+                        <img src={job.preview} alt="" className="h-full w-full object-cover" />
+                      ) : job.file.type === 'application/pdf' ? (
+                        <FileText size={22} className="text-red-500" />
+                      ) : (
+                        <ImageIcon size={22} className="text-blue-500" />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-slate-800">{job.file.name}</p>
+                      {isBusy ? (
+                        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                          <div
+                            className="h-full bg-gradient-to-r from-indigo-500 to-amber-400 transition-all"
+                            style={{ width: `${job.progress}%` }}
+                          />
+                        </div>
+                      ) : (
+                        <p
+                          className={`text-[11px] ${
+                            isDone
+                              ? 'text-emerald-600'
+                              : job.status === 'error'
+                                ? 'text-red-600'
+                                : 'text-slate-500'
+                          }`}
+                        >
+                          {job.status === 'pending' && `${(job.file.size / 1024).toFixed(0)} KB · подготвено`}
+                          {isDone && 'Обработено · кликни за преглед'}
+                          {job.status === 'error' && (job.error ?? 'Грешка')}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex-shrink-0">
+                      {isDone && <CheckCircle2 size={20} className="text-emerald-500" />}
+                      {job.status === 'error' && <XCircle size={20} className="text-red-500" />}
+                      {isBusy && <Loader2 size={20} className="animate-spin text-indigo-500" />}
+                      {job.status === 'pending' && !isRunning && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeJob(job.id);
+                          }}
+                          className="rounded-md p-1 text-slate-400 opacity-0 transition group-hover:opacity-100 hover:bg-slate-100 hover:text-slate-700"
+                          aria-label="Отстрани"
+                        >
+                          <X size={16} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {/* INVOICES TABS */}
+      <section className="mt-8">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+            <button
+              type="button"
+              onClick={() => setTab('unprocessed')}
+              className={`relative rounded-lg px-4 py-2 text-sm font-medium transition ${
+                tab === 'unprocessed' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Необработени
+              <span
+                className={`ml-2 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-semibold ${
+                  tab === 'unprocessed' ? 'bg-amber-400 text-slate-900' : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                {unprocessed.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('processed')}
+              className={`relative rounded-lg px-4 py-2 text-sm font-medium transition ${
+                tab === 'processed' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Обработени
+              <span
+                className={`ml-2 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-semibold ${
+                  tab === 'processed' ? 'bg-emerald-400 text-slate-900' : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                {processed.length}
+              </span>
+            </button>
           </div>
           <button
             type="button"
             onClick={() => navigate('/invoices')}
-            className="flex flex-shrink-0 items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700"
+            className="text-xs font-medium text-slate-500 hover:text-slate-900"
           >
-            Сите <ArrowRight size={14} />
+            Види ги сите →
           </button>
         </div>
-        <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-sm">
-          <thead className="bg-slate-50">
-            <tr className="text-left text-xs font-medium uppercase tracking-wider text-slate-500">
-              <th className="px-6 py-3">Број</th>
-              <th className="px-6 py-3">Фирма</th>
-              <th className="px-6 py-3">Тип</th>
-              <th className="px-6 py-3 text-right">Износ</th>
-              <th className="px-6 py-3">Статус</th>
-              <th className="px-6 py-3">Датум</th>
-              <th className="px-6 py-3 text-right">Акции</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {isLoading ? (
-              Array.from({ length: 5 }).map((_, i) => <SkeletonRow key={i} columns={7} />)
-            ) : recentInvoices.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="px-6 py-12 text-center text-sm text-slate-500">
-                  Сè уште нема фактури
-                </td>
-              </tr>
-            ) : (
-              recentInvoices.map((invoice) => (
-                <tr
-                  key={invoice.id}
+
+        {visible.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-16 text-center">
+            <p className="text-sm text-slate-500">
+              {tab === 'unprocessed' ? 'Нема необработени фактури' : 'Сè уште нема обработени фактури'}
+            </p>
+          </div>
+        ) : (
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {visible.map((invoice) => (
+              <li key={invoice.id}>
+                <button
+                  type="button"
                   onClick={() => openDetail(invoice.id)}
-                  className="h-12 cursor-pointer hover:bg-slate-50"
+                  className="group relative flex w-full flex-col rounded-2xl border border-slate-200 bg-white p-5 text-left transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-lg"
                 >
-                  <td className="px-6 py-3 font-medium text-slate-900">
-                    {invoice.invoiceNumber}
-                  </td>
-                  <td className="px-6 py-3 text-slate-600">{companyName(invoice.companyId)}</td>
-                  <td className="px-6 py-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                        {invoice.invoiceNumber}
+                      </p>
+                      <p className="mt-1 truncate text-sm font-semibold text-slate-900">
+                        {companyName(invoice.companyId)}
+                      </p>
+                    </div>
                     <InvoiceTypeBadge type={invoice.type} />
-                  </td>
-                  <td className="px-6 py-3 text-right font-semibold text-slate-900">
-                    {formatCurrency(invoice.totalAmount)}
-                  </td>
-                  <td className="px-6 py-3">
-                    <InvoiceStatusBadge status={invoice.status} />
-                  </td>
-                  <td className="px-6 py-3 text-slate-600">
-                    {formatDate(invoice.invoiceDate)}
-                  </td>
-                  <td className="px-6 py-3 text-right">
-                    <button
-                      type="button"
-                      onClick={(e) => handleDelete(e, invoice.id)}
-                      className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-500"
-                      aria-label="Избриши"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-        </div>
-      </div>
+                  </div>
+                  <div className="mt-5 flex items-end justify-between">
+                    <div>
+                      <p className="text-[11px] text-slate-400">Износ</p>
+                      <p className="text-lg font-semibold text-slate-900">
+                        {formatCurrency(invoice.totalAmount)}
+                      </p>
+                    </div>
+                    <p className="text-xs text-slate-500">{formatDate(invoice.invoiceDate)}</p>
+                  </div>
+                  <div
+                    className={`absolute inset-x-0 bottom-0 h-0.5 rounded-b-2xl ${
+                      invoice.status === 'unprocessed'
+                        ? 'bg-gradient-to-r from-amber-300 to-amber-500'
+                        : invoice.status === 'paid'
+                          ? 'bg-gradient-to-r from-emerald-400 to-emerald-600'
+                          : 'bg-gradient-to-r from-indigo-400 to-indigo-600'
+                    }`}
+                  />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* COMPACT STATS STRIP */}
+      <section className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <MiniStat label="Фирми" value={companies.length} />
+        <MiniStat label="Влезни" value={invoices.filter((i) => i.type === 'incoming').length} />
+        <MiniStat label="Излезни" value={invoices.filter((i) => i.type === 'outgoing').length} />
+        <MiniStat label="Неплатени" value={invoices.filter((i) => i.status !== 'paid').length} />
+      </section>
     </Layout>
   );
 }
 
-const toneBg: Record<string, string> = {
-  blue: 'bg-blue-50 text-blue-600',
-  violet: 'bg-violet-50 text-violet-600',
-  amber: 'bg-amber-50 text-amber-600',
-  red: 'bg-red-50 text-red-600',
-};
-
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-  tone,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: string;
-  tone: 'blue' | 'violet' | 'amber' | 'red';
-}) {
+function MiniStat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4 sm:p-6">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-slate-500">{label}</p>
-          <p className="mt-2 text-2xl font-semibold text-slate-900 sm:text-3xl">{value}</p>
-        </div>
-        <div
-          className={`flex h-10 w-10 items-center justify-center rounded-lg ${toneBg[tone]}`}
-        >
-          <Icon size={18} />
-        </div>
-      </div>
+    <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
+      <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">{label}</p>
+      <p className="mt-0.5 text-xl font-semibold text-slate-900">{value}</p>
     </div>
   );
 }

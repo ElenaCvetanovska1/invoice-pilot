@@ -30,7 +30,7 @@ App runs at `http://localhost:5173`.
 
 ## Features
 
-- Контролна табла (Dashboard) with KPI cards and recent invoices
+- Почетна (Dashboard) with KPI cards and recent invoices
 - Фирми (Companies) — CRUD management with business types
 - Фактури (Invoices) — incoming/outgoing tabs, filters, details with journal entries
 - Upload fajls (PDF/JPG/PNG/WEBP) with dropzone and preview

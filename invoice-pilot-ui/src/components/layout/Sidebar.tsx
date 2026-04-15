@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store/appStore';
 
 const navItems = [
-  { to: '/', label: 'Контролна табла', icon: LayoutDashboard, end: true },
+  { to: '/', label: 'Почетна', icon: LayoutDashboard, end: true },
   { to: '/companies', label: 'Фирми', icon: Building2 },
   { to: '/invoices', label: 'Фактури', icon: FileText },
 ];

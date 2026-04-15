@@ -4,15 +4,52 @@ using System.Text.Json.Serialization;
 
 namespace InvoicePilot.Api.Services;
 
+public class ClaudeBankAccount
+{
+    public string? AccountNumber { get; set; }
+    public string? BankName { get; set; }
+}
+
 public class ClaudeInvoiceItem
 {
+    public string? ItemCode { get; set; }
     public string? Description { get; set; }
     public decimal? Quantity { get; set; }
     public string? Unit { get; set; }
+    public decimal? ProtectedPrice { get; set; }
+    public decimal? DiscountPercent { get; set; }
     public decimal? PriceExVat { get; set; }
+    public decimal? NetAmount { get; set; }
     public decimal? VatRate { get; set; }
     public decimal? VatAmount { get; set; }
+    public decimal? PriceInclVat { get; set; }
     public decimal? TotalAmount { get; set; }
+}
+
+public class ClaudeParty
+{
+    public string? Name { get; set; }
+    public string? TaxId { get; set; }
+    public string? RegistrationId { get; set; }
+    public string? Address { get; set; }
+    public string? City { get; set; }
+    public string? PostalCode { get; set; }
+    public string? Country { get; set; }
+    public string? Phone { get; set; }
+    public string? Email { get; set; }
+    public List<ClaudeBankAccount> BankAccounts { get; set; } = new();
+}
+
+public class ClaudeSummary
+{
+    public decimal? NetAmount { get; set; }
+    public decimal? DiscountAmount { get; set; }
+    public decimal? ShippingAmount { get; set; }
+    public decimal? AdditionalCharges { get; set; }
+    public decimal? VatAmount { get; set; }
+    public decimal? TotalAmount { get; set; }
+    public decimal? PaidAmount { get; set; }
+    public decimal? AmountDue { get; set; }
 }
 
 public class ClaudeInvoiceResult
@@ -20,18 +57,18 @@ public class ClaudeInvoiceResult
     public string? InvoiceNumber { get; set; }
     public string? InvoiceDate { get; set; }
     public string? DueDate { get; set; }
+    public string? ServicePeriod { get; set; }
+    public string? PlaceOfIssue { get; set; }
     public string? Supplier { get; set; }
     public string? Customer { get; set; }
-    public string? SupplierTaxId { get; set; }
-    public string? SupplierBankAccount { get; set; }
+    public ClaudeParty? SupplierParty { get; set; }
+    public ClaudeParty? CustomerParty { get; set; }
     public string? PaymentMethod { get; set; }
     public string? Currency { get; set; }
     public string? Notes { get; set; }
     public List<ClaudeInvoiceItem> Items { get; set; } = new();
-    public decimal? NetAmount { get; set; }
-    public decimal? VatAmount { get; set; }
-    public decimal? TotalAmount { get; set; }
-    public decimal? VatRate { get; set; }
+    public ClaudeSummary? Summary { get; set; }
+    public Dictionary<string, JsonElement>? AdditionalFields { get; set; }
 }
 
 public class ClaudeService
@@ -40,44 +77,154 @@ public class ClaudeService
     private const string AnthropicVersion = "2023-06-01";
 
     private const string SystemPrompt = """
-You are an expert assistant for Macedonian accounting.
-Analyze the invoice and extract all visible data.
+You extract structured data from invoices in Macedonian, English, and other European languages.
 
-Return ONLY a valid JSON object with this exact structure, no markdown, no explanation:
+Read the full invoice, including all pages.
+
+Return ONLY one valid JSON object with this exact schema:
+
 {
-  "invoiceNumber": "...",
-  "invoiceDate": "YYYY-MM-DD",
-  "dueDate": "YYYY-MM-DD",
-  "supplier": "full supplier name",
-  "customer": "full customer name",
-  "supplierTaxId": "...",
-  "supplierBankAccount": "...",
-  "paymentMethod": "...",
-  "currency": "MKD",
-  "notes": "...",
-  "items": [
-    {
-      "description": "...",
-      "quantity": 0.00,
-      "unit": "...",
-      "priceExVat": 0.00,
-      "vatRate": 5,
-      "vatAmount": 0.00,
-      "totalAmount": 0.00
-    }
-  ],
-  "netAmount": 0.00,
-  "vatAmount": 0.00,
-  "totalAmount": 0.00,
-  "vatRate": 5
+  "invoiceNumber": null,
+  "invoiceDate": null,
+  "dueDate": null,
+  "servicePeriod": null,
+  "placeOfIssue": null,
+  "supplier": null,
+  "customer": null,
+  "supplierParty": {
+    "name": null,
+    "taxId": null,
+    "registrationId": null,
+    "address": null,
+    "city": null,
+    "postalCode": null,
+    "country": null,
+    "phone": null,
+    "email": null,
+    "bankAccounts": []
+  },
+  "customerParty": {
+    "name": null,
+    "taxId": null,
+    "registrationId": null,
+    "address": null,
+    "city": null,
+    "postalCode": null,
+    "country": null,
+    "phone": null,
+    "email": null,
+    "bankAccounts": []
+  },
+  "paymentMethod": null,
+  "currency": null,
+  "notes": null,
+  "items": [],
+  "summary": {
+    "netAmount": null,
+    "discountAmount": null,
+    "shippingAmount": null,
+    "additionalCharges": null,
+    "vatAmount": null,
+    "totalAmount": null,
+    "paidAmount": null,
+    "amountDue": null
+  },
+  "additionalFields": {}
 }
 
 Rules:
-- vatRate must be 0, 5, 10, or 18 (Macedonian VAT rates only)
-- All monetary values are numbers, not strings
-- Dates must be in YYYY-MM-DD format
-- If a field is not visible in the invoice, use null
-- Return ONLY the raw JSON object, nothing else
+- Extract only visible data. Never guess.
+- Use null for missing scalar fields and [] for missing arrays.
+- Return raw JSON only. No markdown or explanation.
+- Use null instead of empty strings.
+- All numeric values must be numbers, not strings.
+- Normalize dates to YYYY-MM-DD when clearly possible.
+- Currency should be the main invoice currency.
+- Prefer semantic recognition over exact keyword matching.
+- Recognize equivalent labels, abbreviations, OCR variations, multilingual labels, and regional variants.
+- If multiple candidate values exist for the same field, choose the one most explicitly labeled.
+- If uncertain, use null instead of guessing.
+
+Party extraction:
+- Fill supplierParty and customerParty with as much visible data as possible.
+- Match fields by meaning, not only by exact labels.
+- taxId may appear as tax/VAT/company identifier labels such as ЕДБ, ЕДБ МК, ЕМБС, Даночен број, Tax ID, VAT number, EU Tax Number, Tax Number, PIB, VAT ID, or similar.
+- registrationId may appear as company/business registration labels such as ЕМБС, registration number, company number, or similar.
+- bank account data may appear as account, giro account, transaction account, IBAN, or similar payment/account labels.
+- bank name may appear near the account number or on the same line.
+- phone may appear under phone, tel, telephone, mobile, gsm, contact, or similar labels.
+- email is any visible value containing "@".
+- Supplier/customer details may appear in header, footer, side, billing, contact, or payment sections.
+- supplier and customer must be consistent with their party blocks.
+
+Bank accounts:
+- Extract ALL visible bank accounts for supplier and customer.
+- Store them only inside supplierParty.bankAccounts and customerParty.bankAccounts.
+- Preserve them in document order.
+- Each bankAccounts entry should be an object with:
+  {
+    "accountNumber": null,
+    "bankName": null
+  }
+- If accountNumber is visible but bankName is not, use null for bankName.
+- If bankName is visible but accountNumber is unclear, use null for accountNumber only when the bank clearly belongs to that party.
+
+Items:
+- Extract the most detailed item rows available.
+- Each item should be an object with:
+  {
+    "itemCode": null,
+    "description": null,
+    "quantity": null,
+    "unit": null,
+    "protectedPrice": null,
+    "discountPercent": null,
+    "priceExVat": null,
+    "netAmount": null,
+    "vatRate": null,
+    "vatAmount": null,
+    "priceInclVat": null,
+    "totalAmount": null
+  }
+- Extract every visible item-level field that matches the schema.
+- If a field is not explicitly visible for that item, use null.
+- Do not infer or invent item values that are not clearly shown.
+- description is required for each extracted item.
+- itemCode may correspond to labels such as Артикал, Шифра, Code, Item code, Product code, SKU, or similar.
+- unit may correspond to labels such as ед.м., unit, unit of measure, measure, or similar.
+- protectedPrice may correspond to labels such as Зашт.м.цена or similar protected/reference price labels.
+- discountPercent may correspond to labels such as Раб%, discount %, rabat, discount, or similar.
+- priceExVat may correspond to labels such as Цена без ДДВ, Unit price excl. VAT, or similar.
+- netAmount may correspond to labels such as Износ без ДДВ, Amount excl. VAT, or similar.
+- vatRate may correspond to labels such as ДДВ%, VAT%, tax %, or similar.
+- vatAmount may correspond to labels such as ДДВ, VAT amount, tax amount, or similar.
+- priceInclVat may correspond to labels such as Цена со ДДВ, Unit price incl. VAT, or similar.
+- totalAmount may correspond to labels such as Износ со ДДВ, Amount incl. VAT, total, line total, or similar.
+- If there is only one service or one item row, return one item.
+- For multi-page invoices, prefer the more detailed rows when item details appear on later pages.
+- If only summary rows are available, use them as items only when they clearly represent invoice line items.
+
+Totals:
+- summary.netAmount = subtotal excluding VAT when visible.
+- summary.discountAmount = total invoice-level discount when visible.
+- summary.shippingAmount = shipping, delivery, transport, postage, or similar invoice-level cost when visible.
+- summary.additionalCharges = penalties, fees, installments, service fees, interest, equipment charges, or similar invoice-level extra costs when visible.
+- summary.vatAmount = total VAT when visible.
+- summary.totalAmount = invoice total or grand total when visible.
+- summary.paidAmount = already paid, advance paid, or settled amount when visible.
+- summary.amountDue = final payable amount when visible.
+- If summary.totalAmount and summary.amountDue differ, store both when visible.
+
+additionalFields:
+- Store visible invoice-level fields that do not fit the schema, using original labels when possible.
+- This may include order number, customer code, reference number, exemption note, contract number, delivery date, previous debt, user code, account code, comments, or other visible metadata.
+
+Before returning:
+- ensure valid JSON
+- ensure all pages were considered
+- ensure numbers are numeric and not quoted
+- ensure supplier/customer fields are consistent
+- ensure the output contains only visible data
 """;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -115,7 +262,7 @@ Rules:
         var payload = new
         {
             model,
-            max_tokens = 1024,
+            max_tokens = 4096,
             system = systemPrompt,
             messages = new object[]
             {
