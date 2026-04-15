@@ -21,7 +21,6 @@ public class InvoiceService : IInvoiceService
         else
         {
             _invoices = new List<Invoice>();
-            Seed();
             _store.Save(_invoices);
         }
     }
@@ -372,81 +371,4 @@ public class InvoiceService : IInvoiceService
         };
     }
 
-    private void Seed()
-    {
-        _invoices.Add(BuildSeed("i1", "c1", "incoming", "F-2026-00042", "2026-02-12", "2026-03-12",
-            "Комерц Импекс ДОО", "Blameja Uvoz-Izvoz DOOEL",
-            "Канцелариски материјали", 10, "парче", 2000m, 20000m, 18m, 3600m, 23600m, "unprocessed"));
-        _invoices.Add(BuildSeed("i2", "c1", "outgoing", "F-2026-00101", "2026-02-18", "2026-03-18",
-            "Blameja Uvoz-Izvoz DOOEL", "Пеликан ДООЕЛ",
-            "Продажба на стоки", 5, "парче", 4000m, 20000m, 18m, 3600m, 23600m, "processed"));
-        _invoices.Add(BuildSeed("i3", "c2", "incoming", "SK-2026-0007", "2026-03-02", "2026-04-01",
-            "Македонски Телеком АД", "Скопје Трејд ДОО",
-            "Интернет услуги", 1, "месец", 3500m, 3500m, 18m, 630m, 4130m, "paid"));
-        _invoices.Add(BuildSeed("i4", "c3", "outgoing", "OH-2026-0025", "2026-03-15", "2026-04-15",
-            "Охрид Услуги ДООЕЛ", "Хотел Белви",
-            "Консалтинг услуги", 20, "час", 1500m, 30000m, 18m, 5400m, 35400m, "unprocessed"));
-        _invoices.Add(BuildSeed("i5", "c2", "outgoing", "SK-2026-0102", "2026-04-01", "2026-05-01",
-            "Скопје Трејд ДОО", "Винарија Тиквеш",
-            "Амбалажа", 200, "парче", 50m, 10000m, 18m, 1800m, 11800m, "unprocessed"));
-    }
-
-    private static Invoice BuildSeed(
-        string id,
-        string companyId,
-        string type,
-        string number,
-        string date,
-        string due,
-        string supplier,
-        string customer,
-        string desc,
-        decimal qty,
-        string unit,
-        decimal price,
-        decimal net,
-        decimal vatRate,
-        decimal vat,
-        decimal total,
-        string status)
-    {
-        return new Invoice
-        {
-            Id = id,
-            CompanyId = companyId,
-            Type = type,
-            InvoiceNumber = number,
-            InvoiceDate = date,
-            DueDate = due,
-            Supplier = supplier,
-            Customer = customer,
-            SupplierParty = new Party { Name = supplier },
-            CustomerParty = new Party { Name = customer },
-            Items = new List<InvoiceItem>
-            {
-                new()
-                {
-                    Description = desc,
-                    Quantity = qty,
-                    Unit = unit,
-                    PriceExVat = price,
-                    NetAmount = net,
-                    VatRate = vatRate,
-                    VatAmount = vat,
-                    TotalAmount = total,
-                },
-            },
-            Summary = new InvoiceSummary
-            {
-                NetAmount = net,
-                VatAmount = vat,
-                TotalAmount = total,
-            },
-            NetAmount = net,
-            VatAmount = vat,
-            TotalAmount = total,
-            VatRate = vatRate,
-            Status = status,
-        };
-    }
 }

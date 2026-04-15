@@ -49,7 +49,7 @@ export function Dashboard() {
   const [companyId, setCompanyId] = useState<string>('');
   const [type, setType] = useState<InvoiceType>('incoming');
   const [isRunning, setIsRunning] = useState(false);
-  const [tab, setTab] = useState<'unprocessed' | 'processed'>('unprocessed');
+  const [tab, setTab] = useState<'unprocessed' | 'processed'>('processed');
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
   const addFiles = (files: File[]) => {
@@ -457,22 +457,6 @@ export function Dashboard() {
           <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
             <button
               type="button"
-              onClick={() => setTab('unprocessed')}
-              className={`relative rounded-lg px-4 py-2 text-sm font-medium transition ${
-                tab === 'unprocessed' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Необработени
-              <span
-                className={`ml-2 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-semibold ${
-                  tab === 'unprocessed' ? 'bg-amber-400 text-slate-900' : 'bg-slate-100 text-slate-600'
-                }`}
-              >
-                {unprocessed.length}
-              </span>
-            </button>
-            <button
-              type="button"
               onClick={() => setTab('processed')}
               className={`relative rounded-lg px-4 py-2 text-sm font-medium transition ${
                 tab === 'processed' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
@@ -485,6 +469,22 @@ export function Dashboard() {
                 }`}
               >
                 {processed.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('unprocessed')}
+              className={`relative rounded-lg px-4 py-2 text-sm font-medium transition ${
+                tab === 'unprocessed' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Необработени
+              <span
+                className={`ml-2 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-semibold ${
+                  tab === 'unprocessed' ? 'bg-amber-400 text-slate-900' : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                {unprocessed.length}
               </span>
             </button>
           </div>
