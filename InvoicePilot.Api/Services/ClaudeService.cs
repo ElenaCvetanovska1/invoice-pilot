@@ -139,7 +139,7 @@ Rules:
 - Use null instead of empty strings.
 - All numeric values must be numbers, not strings.
 - Normalize dates to YYYY-MM-DD when clearly possible.
-- Currency should be the main invoice currency.
+- Currency should be the main invoice currency (МКД/MKD/ден for Macedonian invoices, EUR, USD, etc.). Never use a VAT or tax label such as "ДДВ" as the currency. If the currency is not explicitly visible but the invoice is in Macedonian denar, use "МКД".
 - Prefer semantic recognition over exact keyword matching.
 - Recognize equivalent labels, abbreviations, OCR variations, multilingual labels, and regional variants.
 - If multiple candidate values exist for the same field, choose the one most explicitly labeled.
@@ -148,8 +148,11 @@ Rules:
 Party extraction:
 - Fill supplierParty and customerParty with as much visible data as possible.
 - Match fields by meaning, not only by exact labels.
-- taxId may appear as tax/VAT/company identifier labels such as ЕДБ, ЕДБ МК, ЕМБС, Даночен број, Tax ID, VAT number, EU Tax Number, Tax Number, PIB, VAT ID, or similar.
-- registrationId may appear as company/business registration labels such as ЕМБС, registration number, company number, or similar.
+- taxId is STRICTLY the legal tax identifier (ЕДБ — Единствен даночен број). Accept it only when the value is explicitly labeled as ЕДБ, ЕДБ МК, Даночен број, Tax ID, VAT number, VAT ID, EU Tax Number, Tax Number, PIB, or an unmistakable equivalent. A Macedonian ЕДБ is normally a 13-digit number (often starting with 4) with no dots or dashes.
+- registrationId is STRICTLY the legal company registration number (ЕМБС — Единствен матичен број на субјектот). Accept it only when explicitly labeled as ЕМБС, Registration number, Company number, Registry number, or an unmistakable equivalent. A Macedonian ЕМБС is normally a 7-digit number.
+- NEVER use customer/subscriber/account references as taxId or registrationId. Labels such as "Код на корисник", "Кориснички број", "Конто", "Конто број", "Customer code", "User code", "Account number", "Subscriber number", "Customer ID", "Reference number", "Број на сметка" are NOT tax or registration IDs — they belong in additionalFields, never in taxId/registrationId.
+- If the invoice does not explicitly show ЕДБ or ЕМБС for a party, set taxId and/or registrationId to null. Do not substitute another identifier just to fill the field.
+- ЕМБГ (Единствен матичен број на граѓанинот, the personal citizen ID) is NOT a company registration number — never put it in registrationId. If visible, place it in additionalFields.
 - bank account data may appear as account, giro account, transaction account, IBAN, or similar payment/account labels.
 - bank name may appear near the account number or on the same line.
 - phone may appear under phone, tel, telephone, mobile, gsm, contact, or similar labels.
@@ -193,7 +196,8 @@ Items:
 - itemCode may correspond to labels such as Артикал, Шифра, Code, Item code, Product code, SKU, or similar.
 - unit may correspond to labels such as ед.м., unit, unit of measure, measure, or similar.
 - protectedPrice may correspond to labels such as Зашт.м.цена or similar protected/reference price labels.
-- discountPercent may correspond to labels such as Раб%, discount %, rabat, discount, or similar.
+- discountPercent may correspond to labels such as Раб%, Рабат %, discount %, rabat, discount, or similar. Only fill it when there is an explicit rabat/discount column or row with a non-zero value for that item; if the rabat column is empty, "/" or 0, set discountPercent to null. NEVER copy the VAT rate into discountPercent.
+- Do not confuse discount/rabat with VAT. VAT rate columns (Пресметан ДДВ%, ДДВ%, Тарифа used for VAT) always go into vatRate, never discountPercent.
 - priceExVat may correspond to labels such as Цена без ДДВ, Unit price excl. VAT, or similar.
 - netAmount may correspond to labels such as Износ без ДДВ, Amount excl. VAT, or similar.
 - vatRate may correspond to labels such as ДДВ%, VAT%, tax %, or similar.
@@ -201,8 +205,10 @@ Items:
 - priceInclVat may correspond to labels such as Цена со ДДВ, Unit price incl. VAT, or similar.
 - totalAmount may correspond to labels such as Износ со ДДВ, Amount incl. VAT, total, line total, or similar.
 - If there is only one service or one item row, return one item.
-- For multi-page invoices, prefer the more detailed rows when item details appear on later pages.
-- If only summary rows are available, use them as items only when they clearly represent invoice line items.
+- Prefer the main billing/summary table (the one that contains net, VAT% , VAT amount and total-with-VAT columns) as the source of items, even if a more granular usage/consumption breakdown exists on later pages. Do NOT explode a single billed line such as "Месечен надомест", "Реализиран сообраќај", "Попуст" or "Месечна рата" into its underlying usage details (calls, SMS, internet MB, individual tariffs, etc.) — return it as ONE item that mirrors the main billing table row.
+- Only fall back to the detailed breakdown rows when the main table does not list the billed services individually.
+- When the main billing table shows columns for net, VAT%, VAT amount and total-with-VAT, fill vatRate, vatAmount, netAmount, priceInclVat / totalAmount for EVERY extracted item from that row — do not leave them null if the values are visible on the same row (including aggregated VAT rows like "Вкупно фактурирано со 18%" which apply the same rate to all lines above).
+- If a single VAT rate clearly applies to all lines in the main table (e.g. a "Вкупно фактурирано со 18%" row), propagate that vatRate to each item extracted from that table.
 
 Totals:
 - summary.netAmount = subtotal excluding VAT when visible.

@@ -20,6 +20,39 @@ import { AccountingEntries } from './AccountingEntries';
 
 type AdditionalFieldValue = string | number | boolean | null;
 
+const EMPTY_SUMMARY: InvoiceSummary = {
+  netAmount: null,
+  discountAmount: null,
+  shippingAmount: null,
+  additionalCharges: null,
+  vatAmount: null,
+  totalAmount: null,
+  paidAmount: null,
+  amountDue: null,
+};
+
+const SUMMARY_FIELDS: { key: keyof InvoiceSummary; label: string; emphasis?: boolean }[] = [
+  { key: 'netAmount', label: 'Нето износ' },
+  { key: 'discountAmount', label: 'Попуст' },
+  { key: 'shippingAmount', label: 'Испорака' },
+  { key: 'additionalCharges', label: 'Дополнителни трошоци' },
+  { key: 'vatAmount', label: 'ДДВ' },
+  { key: 'totalAmount', label: 'Вкупно', emphasis: true },
+  { key: 'paidAmount', label: 'Платено' },
+  { key: 'amountDue', label: 'За плаќање', emphasis: true },
+];
+
+function parseAdditionalFieldValue(value: string): AdditionalFieldValue {
+  const trimmed = value.trim();
+  if (trimmed === '') return null;
+  if (trimmed.toLowerCase() === 'true') return true;
+  if (trimmed.toLowerCase() === 'false') return false;
+  const normalized = trimmed.replace(',', '.');
+  const num = Number(normalized);
+  if (!Number.isNaN(num) && normalized !== '') return num;
+  return value;
+}
+
 const EMPTY_PARTY: Party = {
   name: '',
   taxId: '',
@@ -33,17 +66,6 @@ const EMPTY_PARTY: Party = {
   bankAccounts: [],
 };
 
-const EMPTY_SUMMARY: InvoiceSummary = {
-  netAmount: null,
-  discountAmount: null,
-  shippingAmount: null,
-  additionalCharges: null,
-  vatAmount: null,
-  totalAmount: null,
-  paidAmount: null,
-  amountDue: null,
-};
-
 const PARTY_FIELDS: { key: keyof Party; label: string }[] = [
   { key: 'name', label: 'Назив' },
   { key: 'taxId', label: 'ЕДБ / Tax ID' },
@@ -54,17 +76,6 @@ const PARTY_FIELDS: { key: keyof Party; label: string }[] = [
   { key: 'country', label: 'Држава' },
   { key: 'phone', label: 'Телефон' },
   { key: 'email', label: 'Е-пошта' },
-];
-
-const SUMMARY_FIELDS: { key: keyof InvoiceSummary; label: string; emphasis?: boolean }[] = [
-  { key: 'netAmount', label: 'Нето износ' },
-  { key: 'discountAmount', label: 'Попуст' },
-  { key: 'shippingAmount', label: 'Испорака' },
-  { key: 'additionalCharges', label: 'Дополнителни трошоци' },
-  { key: 'vatAmount', label: 'ДДВ' },
-  { key: 'totalAmount', label: 'Вкупно', emphasis: true },
-  { key: 'paidAmount', label: 'Платено' },
-  { key: 'amountDue', label: 'За плаќање', emphasis: true },
 ];
 
 interface FormState {
@@ -82,23 +93,6 @@ interface FormState {
   additionalFields: Array<{ key: string; value: AdditionalFieldValue }>;
   journalEntry: JournalEntry | null;
   notes: string;
-}
-
-function parseAdditionalFieldValue(value: string): AdditionalFieldValue {
-  const trimmed = value.trim();
-
-  if (trimmed === '') return null;
-  if (trimmed.toLowerCase() === 'true') return true;
-  if (trimmed.toLowerCase() === 'false') return false;
-
-  const normalized = trimmed.replace(',', '.');
-  const num = Number(normalized);
-
-  if (!Number.isNaN(num) && normalized !== '') {
-    return num;
-  }
-
-  return value;
 }
 
 function mergeParty(base: Party | undefined, fallbackName: string, legacyBank?: string | null): Party {
@@ -268,9 +262,8 @@ export function InvoiceDetail() {
   };
 
   return (
-    <div className="fixed inset-0 z-40">
-      <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={close} />
-      <aside className="absolute right-0 top-0 flex h-full w-full flex-col overflow-hidden bg-slate-50 shadow-2xl ring-1 ring-slate-200 sm:w-[94vw] lg:w-[90vw] xl:w-[1280px]">
+    <div className="fixed inset-y-0 right-0 left-0 z-40 lg:left-60">
+      <aside className="flex h-full w-full flex-col overflow-hidden bg-slate-50 shadow-xl ring-1 ring-slate-200">
         <div className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4 sm:px-6">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
@@ -407,25 +400,23 @@ export function InvoiceDetail() {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[1200px] text-sm">
+                  <table className="w-full min-w-[1360px] text-sm">
                     <thead className="bg-slate-50/70 text-[10px] uppercase tracking-[0.08em] text-slate-500">
                       <tr>
-                        <th className="w-10 px-2 py-2.5 text-left font-semibold">#</th>
-                        <th className="w-24 px-2 py-2.5 text-left font-semibold">Шифра</th>
-                        <th className="px-2 py-2.5 text-left font-semibold">Опис</th>
-                        <th className="w-16 px-2 py-2.5 text-right font-semibold">Кол.</th>
-                        <th className="w-14 px-2 py-2.5 text-right font-semibold">Ед.</th>
-                        <th className="w-24 px-2 py-2.5 text-right font-semibold">Зашт.цена</th>
-                        <th className="w-16 px-2 py-2.5 text-right font-semibold">Раб%</th>
-                        <th className="w-24 px-2 py-2.5 text-right font-semibold">Цена</th>
-                        <th className="w-28 px-2 py-2.5 text-right font-semibold">Нето</th>
-                        <th className="w-14 px-2 py-2.5 text-right font-semibold">ДДВ%</th>
-                        <th className="w-24 px-2 py-2.5 text-right font-semibold">ДДВ</th>
-                        <th className="w-24 px-2 py-2.5 text-right font-semibold">
-                          Цена со ДДВ
-                        </th>
-                        <th className="w-28 px-2 py-2.5 text-right font-semibold">Вкупно</th>
-                        <th className="w-10" />
+                        <th className="w-8 px-1 py-2.5 text-left font-semibold">#</th>
+                        <th className="w-20 px-1 py-2.5 text-left font-semibold">Шифра</th>
+                        <th className="min-w-[180px] px-1 py-2.5 text-left font-semibold">Опис</th>
+                        <th className="w-20 px-1 py-2.5 text-right font-semibold">Кол.</th>
+                        <th className="w-14 px-1 py-2.5 text-right font-semibold">Ед.</th>
+                        <th className="w-28 px-1 py-2.5 text-right font-semibold">Зашт.цена</th>
+                        <th className="w-16 px-1 py-2.5 text-right font-semibold">Раб%</th>
+                        <th className="w-28 px-1 py-2.5 text-right font-semibold">Цена</th>
+                        <th className="w-32 px-1 py-2.5 text-right font-semibold">Нето</th>
+                        <th className="w-16 px-1 py-2.5 text-right font-semibold">ДДВ%</th>
+                        <th className="w-28 px-1 py-2.5 text-right font-semibold">ДДВ</th>
+                        <th className="w-28 px-1 py-2.5 text-right font-semibold">Цена со ДДВ</th>
+                        <th className="w-32 px-1 py-2.5 text-right font-semibold">Вкупно</th>
+                        <th className="w-8" />
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -438,14 +429,14 @@ export function InvoiceDetail() {
 
                         return (
                           <tr key={idx} className="group transition hover:bg-indigo-50/20">
-                            <td className="px-2 py-2 align-top text-xs text-slate-400">{idx + 1}</td>
-                            <td className="px-2 py-2 align-top">
+                            <td className="px-1 py-1.5 align-top text-xs text-slate-400">{idx + 1}</td>
+                            <td className="px-1 py-1.5 align-top">
                               <InlineInput
                                 value={item.itemCode ?? ''}
                                 onChange={(v) => setField({ itemCode: v || null })}
                               />
                             </td>
-                            <td className="px-2 py-2 align-top">
+                            <td className="px-1 py-1.5 align-top">
                               <InlineInput
                                 value={item.description}
                                 placeholder="Опис"
@@ -453,64 +444,64 @@ export function InvoiceDetail() {
                                 className="!text-sm"
                               />
                             </td>
-                            <td className="px-2 py-2 align-top">
+                            <td className="px-1 py-1.5 align-top">
                               <NumCell
                                 value={item.quantity}
                                 onChange={(v) => setField({ quantity: v })}
                               />
                             </td>
-                            <td className="px-2 py-2 align-top">
+                            <td className="px-1 py-1.5 align-top">
                               <InlineInput
                                 value={item.unit ?? ''}
                                 align="right"
                                 onChange={(v) => setField({ unit: v || null })}
                               />
                             </td>
-                            <td className="px-2 py-2 align-top">
+                            <td className="px-1 py-1.5 align-top">
                               <NumCell
                                 value={item.protectedPrice}
                                 onChange={(v) => setField({ protectedPrice: v })}
                               />
                             </td>
-                            <td className="px-2 py-2 align-top">
+                            <td className="px-1 py-1.5 align-top">
                               <NumCell
                                 value={item.discountPercent}
                                 onChange={(v) => setField({ discountPercent: v })}
                                 suffix="%"
                               />
                             </td>
-                            <td className="px-2 py-2 align-top">
+                            <td className="px-1 py-1.5 align-top">
                               <NumCell
                                 value={item.priceExVat}
                                 onChange={(v) => setField({ priceExVat: v })}
                               />
                             </td>
-                            <td className="px-2 py-2 align-top">
+                            <td className="px-1 py-1.5 align-top">
                               <NumCell
                                 value={item.netAmount}
                                 onChange={(v) => setField({ netAmount: v })}
                               />
                             </td>
-                            <td className="px-2 py-2 align-top">
+                            <td className="px-1 py-1.5 align-top">
                               <NumCell
                                 value={item.vatRate}
                                 onChange={(v) => setField({ vatRate: v })}
                                 suffix="%"
                               />
                             </td>
-                            <td className="px-2 py-2 align-top">
+                            <td className="px-1 py-1.5 align-top">
                               <NumCell
                                 value={item.vatAmount}
                                 onChange={(v) => setField({ vatAmount: v })}
                               />
                             </td>
-                            <td className="px-2 py-2 align-top">
+                            <td className="px-1 py-1.5 align-top">
                               <NumCell
                                 value={item.priceInclVat}
                                 onChange={(v) => setField({ priceInclVat: v })}
                               />
                             </td>
-                            <td className="px-2 py-2 align-top">
+                            <td className="px-1 py-1.5 align-top">
                               <NumCell
                                 value={item.totalAmount}
                                 onChange={(v) => setField({ totalAmount: v })}
@@ -539,31 +530,24 @@ export function InvoiceDetail() {
                   </table>
                 </div>
               )}
+              <div className="flex justify-end border-t border-slate-100 bg-slate-50/50 px-5 py-4">
+                <dl className="w-full max-w-sm divide-y divide-slate-100">
+                  {SUMMARY_FIELDS.map(({ key, label, emphasis }) => (
+                    <SummaryRow
+                      key={key}
+                      label={label}
+                      emphasis={emphasis}
+                      value={form.summary[key] ?? null}
+                      onChange={(v) =>
+                        patch((d) => ({ ...d, summary: { ...d.summary, [key]: v } }))
+                      }
+                    />
+                  ))}
+                </dl>
+              </div>
             </section>
 
             <section className="mt-5 rounded-xl border border-slate-200 bg-white">
-              <div className="border-b border-slate-100 px-5 py-3">
-                <h3 className="text-sm font-semibold text-slate-900">Финансиска сума</h3>
-                <p className="text-[11px] text-slate-500">
-                  Сите нивоа на суми прочитани од фактурата
-                </p>
-              </div>
-              <div className="grid grid-cols-2 gap-x-6 gap-y-2 px-5 py-4 sm:grid-cols-4">
-                {SUMMARY_FIELDS.map(({ key, label, emphasis }) => (
-                  <SummaryField
-                    key={key}
-                    label={label}
-                    value={form.summary[key] ?? null}
-                    emphasis={emphasis}
-                    onChange={(v) =>
-                      patch((d) => ({ ...d, summary: { ...d.summary, [key]: v } }))
-                    }
-                  />
-                ))}
-              </div>
-            </section>
-
-            <section className="mt-6 rounded-xl border border-slate-200 bg-white">
               <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                 <div>
                   <h3 className="text-sm font-semibold text-slate-900">Дополнителни податоци</h3>
@@ -634,7 +618,7 @@ export function InvoiceDetail() {
               )}
             </section>
 
-            <section className="mt-6 rounded-xl border border-slate-200 bg-white p-4">
+            <section className="mt-5 rounded-xl border border-slate-200 bg-white p-4">
               <div className="mb-3 flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-slate-900">Контирање</h3>
                 {!form.journalEntry && (
@@ -784,6 +768,52 @@ function PartyCard({
   );
 }
 
+function SummaryRow({
+  label,
+  value,
+  onChange,
+  emphasis,
+}: {
+  label: string;
+  value: number | null;
+  onChange: (v: number | null) => void;
+  emphasis?: boolean;
+}) {
+  const isEmpty = value === null || value === undefined;
+  return (
+    <div
+      className={`flex items-center justify-between gap-3 py-1.5 ${
+        emphasis ? 'pt-2' : ''
+      }`}
+    >
+      <dt
+        className={`text-[11px] uppercase tracking-wider ${
+          emphasis ? 'font-semibold text-slate-700' : 'text-slate-500'
+        }`}
+      >
+        {label}
+      </dt>
+      <dd className="min-w-0 flex-1">
+        <input
+          type="number"
+          inputMode="decimal"
+          value={isEmpty ? '' : String(value)}
+          placeholder="/"
+          onChange={(e) => {
+            const raw = e.target.value;
+            if (raw === '') return onChange(null);
+            const n = Number(raw);
+            onChange(Number.isNaN(n) ? null : n);
+          }}
+          className={`w-full rounded border border-transparent bg-transparent px-1.5 py-1 text-right outline-none transition placeholder:text-slate-300 hover:border-slate-200 hover:bg-white focus:border-indigo-300 focus:bg-white focus:ring-2 focus:ring-indigo-100 ${
+            emphasis ? 'text-base font-semibold text-slate-900' : 'text-sm text-slate-700'
+          }`}
+        />
+      </dd>
+    </div>
+  );
+}
+
 function MetaField({
   label,
   value,
@@ -807,44 +837,6 @@ function MetaField({
         onChange={(e) => onChange(e.target.value)}
         title={display}
         className="w-full border-none bg-transparent p-0 text-sm font-medium text-slate-900 outline-none placeholder:text-slate-300 focus:ring-0"
-      />
-    </div>
-  );
-}
-
-function SummaryField({
-  label,
-  value,
-  onChange,
-  emphasis,
-}: {
-  label: string;
-  value: number | null;
-  onChange: (v: number | null) => void;
-  emphasis?: boolean;
-}) {
-  const isEmpty = value === null || value === undefined;
-
-  return (
-    <div
-      className={`border-b border-dashed border-slate-100 pb-1 ${
-        emphasis ? 'sm:col-span-1' : ''
-      }`}
-    >
-      <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400">{label}</p>
-      <input
-        type="number"
-        value={isEmpty ? '' : String(value)}
-        placeholder="/"
-        onChange={(e) => {
-          const raw = e.target.value;
-          if (raw === '') return onChange(null);
-          const n = Number(raw);
-          onChange(Number.isNaN(n) ? null : n);
-        }}
-        className={`w-full border-none bg-transparent p-0 text-right outline-none placeholder:text-slate-300 focus:ring-0 ${
-          emphasis ? 'text-base font-semibold text-slate-900' : 'text-sm text-slate-700'
-        }`}
       />
     </div>
   );
@@ -910,8 +902,8 @@ function NumCell({
           const num = Number(raw);
           onChange(Number.isNaN(num) ? null : num);
         }}
-        className={`w-full min-w-0 border-none bg-transparent p-0 text-right text-[13px] outline-none placeholder:text-slate-300 focus:ring-0 ${
-          emphasis ? 'text-sm font-semibold text-slate-900' : 'text-slate-700'
+        className={`w-full min-w-0 border-none bg-transparent p-0 text-right text-sm outline-none placeholder:text-slate-300 focus:ring-0 ${
+          emphasis ? 'font-semibold text-slate-900' : 'text-slate-700'
         }`}
       />
       {suffix && !isEmpty && <span className="text-[11px] text-slate-400">{suffix}</span>}
