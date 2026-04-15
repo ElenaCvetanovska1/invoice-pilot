@@ -78,7 +78,6 @@ public class InvoiceService : IInvoiceService
             PaymentMethod = request.PaymentMethod,
             Currency = request.Currency,
             AdditionalFields = request.AdditionalFields ?? new(),
-            JournalEntry = request.JournalEntry,
             FileUrl = request.FileUrl,
             Notes = request.Notes,
         };
@@ -131,7 +130,6 @@ public class InvoiceService : IInvoiceService
             if (request.AdditionalFields is not null)
                 invoice.AdditionalFields = request.AdditionalFields;
 
-            invoice.JournalEntry = request.JournalEntry;
             invoice.FileUrl = request.FileUrl;
             invoice.Notes = request.Notes;
 
@@ -161,7 +159,6 @@ public class InvoiceService : IInvoiceService
             var invoice = _invoices.FirstOrDefault(i => i.Id == id);
             if (invoice is null) return null;
             invoice.Status = "processed";
-            invoice.JournalEntry = BuildJournalEntry(invoice);
             Persist();
             return ToDto(invoice);
         }
@@ -263,7 +260,6 @@ public class InvoiceService : IInvoiceService
 
         SyncLegacyTotals(invoice);
         invoice.Status = "processed";
-        invoice.JournalEntry = BuildJournalEntry(invoice);
         Persist();
 
         return ToDto(invoice);
@@ -315,74 +311,6 @@ public class InvoiceService : IInvoiceService
 
         var firstRate = invoice.Items.FirstOrDefault(i => i.VatRate.HasValue)?.VatRate;
         if (firstRate.HasValue) invoice.VatRate = firstRate.Value;
-    }
-
-    private static JournalEntry BuildJournalEntry(Invoice invoice)
-    {
-        if (invoice.Type == "incoming")
-        {
-            return new JournalEntry
-            {
-                Debit =
-                {
-                    new AccountingRecord
-                    {
-                        Account = "400",
-                        AccountName = "Набавки",
-                        Amount = invoice.NetAmount,
-                        Description = $"Набавка по фактура {invoice.InvoiceNumber}",
-                    },
-                    new AccountingRecord
-                    {
-                        Account = "270",
-                        AccountName = "ДДВ во влезни фактури",
-                        Amount = invoice.VatAmount,
-                        Description = $"ДДВ {invoice.VatRate}%",
-                    },
-                },
-                Credit =
-                {
-                    new AccountingRecord
-                    {
-                        Account = "430",
-                        AccountName = "Добавувачи",
-                        Amount = invoice.TotalAmount,
-                        Description = $"Обврска кон {invoice.Supplier}",
-                    },
-                },
-            };
-        }
-
-        return new JournalEntry
-        {
-            Debit =
-            {
-                new AccountingRecord
-                {
-                    Account = "120",
-                    AccountName = "Купувачи",
-                    Amount = invoice.TotalAmount,
-                    Description = $"Побарување од {invoice.Customer}",
-                },
-            },
-            Credit =
-            {
-                new AccountingRecord
-                {
-                    Account = "600",
-                    AccountName = "Приходи од продажба",
-                    Amount = invoice.NetAmount,
-                    Description = $"Продажба по фактура {invoice.InvoiceNumber}",
-                },
-                new AccountingRecord
-                {
-                    Account = "470",
-                    AccountName = "ДДВ во излезни фактури",
-                    Amount = invoice.VatAmount,
-                    Description = $"ДДВ {invoice.VatRate}%",
-                },
-            },
-        };
     }
 
     private static InvoiceDto ToDto(Invoice i)
@@ -438,7 +366,6 @@ public class InvoiceService : IInvoiceService
             PaymentMethod = i.PaymentMethod,
             Currency = i.Currency,
             AdditionalFields = i.AdditionalFields ?? new(),
-            JournalEntry = i.JournalEntry,
             FileUrl = i.FileUrl,
             Notes = i.Notes,
             CreatedAt = i.CreatedAt,

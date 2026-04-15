@@ -13,10 +13,8 @@ import type {
   Invoice,
   InvoiceItem,
   InvoiceSummary,
-  JournalEntry,
   Party,
 } from '@/types';
-import { AccountingEntries } from './AccountingEntries';
 
 type AdditionalFieldValue = string | number | boolean | null;
 
@@ -91,7 +89,6 @@ interface FormState {
   items: InvoiceItem[];
   summary: InvoiceSummary;
   additionalFields: Array<{ key: string; value: AdditionalFieldValue }>;
-  journalEntry: JournalEntry | null;
   notes: string;
 }
 
@@ -131,13 +128,6 @@ function invoiceToForm(invoice: Invoice): FormState {
       key,
       value,
     })),
-    journalEntry: invoice.journalEntry
-      ? {
-          debit: invoice.journalEntry.debit.map((r) => ({ ...r })),
-          credit: invoice.journalEntry.credit.map((r) => ({ ...r })),
-          isBalanced: invoice.journalEntry.isBalanced,
-        }
-      : null,
     notes: invoice.notes ?? '',
   };
 }
@@ -247,7 +237,6 @@ export function InvoiceDetail() {
       paymentMethod: form.paymentMethod || undefined,
       currency: form.currency,
       additionalFields,
-      journalEntry: form.journalEntry ?? undefined,
       fileUrl: invoice.fileUrl,
       notes: form.notes || undefined,
     };
@@ -615,36 +604,6 @@ export function InvoiceDetail() {
                     </li>
                   ))}
                 </ul>
-              )}
-            </section>
-
-            <section className="mt-5 rounded-xl border border-slate-200 bg-white p-4">
-              <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-slate-900">Контирање</h3>
-                {!form.journalEntry && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      patch((d) => ({
-                        ...d,
-                        journalEntry: { debit: [], credit: [], isBalanced: true },
-                      }))
-                    }
-                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                  >
-                    <Plus size={13} /> Креирај контирање
-                  </button>
-                )}
-              </div>
-              {form.journalEntry ? (
-                <AccountingEntries
-                  entry={form.journalEntry}
-                  onChange={(entry) => patch((d) => ({ ...d, journalEntry: entry }))}
-                />
-              ) : (
-                <div className="rounded-md border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-xs text-slate-500">
-                  Фактурата сè уште нема контирање.
-                </div>
               )}
             </section>
           </div>

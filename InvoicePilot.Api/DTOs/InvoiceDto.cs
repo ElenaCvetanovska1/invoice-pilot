@@ -29,7 +29,6 @@ public class InvoiceDto
     public string? PaymentMethod { get; set; }
     public string? Currency { get; set; }
     public Dictionary<string, JsonElement> AdditionalFields { get; set; } = new();
-    public JournalEntry? JournalEntry { get; set; }
     public string? FileUrl { get; set; }
     public string? Notes { get; set; }
     public string CreatedAt { get; set; } = string.Empty;

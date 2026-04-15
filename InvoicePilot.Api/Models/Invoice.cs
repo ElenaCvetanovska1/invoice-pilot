@@ -19,8 +19,6 @@ public class Invoice
     public List<InvoiceItem> Items { get; set; } = new();
     public InvoiceSummary Summary { get; set; } = new();
 
-    // Legacy flat totals — kept for backward compatibility with existing JSON store,
-    // list filters, and journal entry construction. Mirrored from Summary on write.
     public decimal NetAmount { get; set; }
     public decimal VatAmount { get; set; }
     public decimal TotalAmount { get; set; }
@@ -32,7 +30,6 @@ public class Invoice
     public string? PaymentMethod { get; set; }
     public string? Currency { get; set; }
     public Dictionary<string, JsonElement>? AdditionalFields { get; set; }
-    public JournalEntry? JournalEntry { get; set; }
     public string? FileUrl { get; set; }
     public string? Notes { get; set; }
     public string CreatedAt { get; set; } = DateTime.UtcNow.ToString("o");

@@ -36,19 +36,6 @@ export interface InvoiceItem {
   totalAmount?: number | null;
 }
 
-export interface AccountingRecord {
-  account: string;
-  accountName: string;
-  amount: number;
-  description: string;
-}
-
-export interface JournalEntry {
-  debit: AccountingRecord[];
-  credit: AccountingRecord[];
-  isBalanced: boolean;
-}
-
 export interface Party {
   name?: string | null;
   taxId?: string | null;
@@ -100,7 +87,6 @@ export interface Invoice {
   paymentMethod?: string;
   currency?: string;
   additionalFields?: Record<string, string | number | boolean | null>;
-  journalEntry?: JournalEntry;
   fileUrl?: string;
   notes?: string;
   createdAt: string;
@@ -142,7 +128,6 @@ export interface CreateInvoiceRequest {
   paymentMethod?: string;
   currency?: string;
   additionalFields?: Record<string, string | number | boolean | null>;
-  journalEntry?: JournalEntry;
   fileUrl?: string;
   notes?: string;
 }
