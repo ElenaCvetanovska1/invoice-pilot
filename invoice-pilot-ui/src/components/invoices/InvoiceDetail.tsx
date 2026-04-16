@@ -5,6 +5,8 @@ import { InvoiceStatusBadge, InvoiceTypeBadge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { useCompanies } from '@/hooks/useCompanies';
 import { useInvoice, useProcessInvoice, useUpdateInvoice } from '@/hooks/useInvoices';
+import { useTranslation } from '@/hooks/useTranslation';
+import type { TranslationKey } from '@/hooks/useTranslation';
 import { formatDate } from '@/lib/utils';
 import { useAppStore } from '@/store/appStore';
 import type {
@@ -29,15 +31,15 @@ const EMPTY_SUMMARY: InvoiceSummary = {
   amountDue: null,
 };
 
-const SUMMARY_FIELDS: { key: keyof InvoiceSummary; label: string; emphasis?: boolean }[] = [
-  { key: 'netAmount', label: 'Нето износ' },
-  { key: 'discountAmount', label: 'Попуст' },
-  { key: 'shippingAmount', label: 'Испорака' },
-  { key: 'additionalCharges', label: 'Дополнителни трошоци' },
-  { key: 'vatAmount', label: 'ДДВ' },
-  { key: 'totalAmount', label: 'Вкупно', emphasis: true },
-  { key: 'paidAmount', label: 'Платено' },
-  { key: 'amountDue', label: 'За плаќање', emphasis: true },
+const SUMMARY_FIELD_KEYS: { key: keyof InvoiceSummary; labelKey: TranslationKey; emphasis?: boolean }[] = [
+  { key: 'netAmount', labelKey: 'summary.netAmount' },
+  { key: 'discountAmount', labelKey: 'summary.discountAmount' },
+  { key: 'shippingAmount', labelKey: 'summary.shippingAmount' },
+  { key: 'additionalCharges', labelKey: 'summary.additionalCharges' },
+  { key: 'vatAmount', labelKey: 'summary.vatAmount' },
+  { key: 'totalAmount', labelKey: 'summary.totalAmount', emphasis: true },
+  { key: 'paidAmount', labelKey: 'summary.paidAmount' },
+  { key: 'amountDue', labelKey: 'summary.amountDue', emphasis: true },
 ];
 
 function parseAdditionalFieldValue(value: string): AdditionalFieldValue {
@@ -64,16 +66,16 @@ const EMPTY_PARTY: Party = {
   bankAccounts: [],
 };
 
-const PARTY_FIELDS: { key: keyof Party; label: string }[] = [
-  { key: 'name', label: 'Назив' },
-  { key: 'taxId', label: 'ЕДБ / Tax ID' },
-  { key: 'registrationId', label: 'ЕМБС / Reg.' },
-  { key: 'address', label: 'Адреса' },
-  { key: 'city', label: 'Град' },
-  { key: 'postalCode', label: 'Пошт. број' },
-  { key: 'country', label: 'Држава' },
-  { key: 'phone', label: 'Телефон' },
-  { key: 'email', label: 'Е-пошта' },
+const PARTY_FIELD_KEYS: { key: keyof Party; labelKey: TranslationKey }[] = [
+  { key: 'name', labelKey: 'party.name' },
+  { key: 'taxId', labelKey: 'party.taxId' },
+  { key: 'registrationId', labelKey: 'party.registrationId' },
+  { key: 'address', labelKey: 'party.address' },
+  { key: 'city', labelKey: 'party.city' },
+  { key: 'postalCode', labelKey: 'party.postalCode' },
+  { key: 'country', labelKey: 'party.country' },
+  { key: 'phone', labelKey: 'party.phone' },
+  { key: 'email', labelKey: 'party.email' },
 ];
 
 interface FormState {
@@ -139,6 +141,7 @@ export function InvoiceDetail() {
   const { data: companies = [] } = useCompanies();
   const processMutation = useProcessInvoice();
   const updateMutation = useUpdateInvoice();
+  const { t } = useTranslation();
 
   const [form, setForm] = useState<FormState | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -199,9 +202,9 @@ export function InvoiceDetail() {
     if (!invoice) return;
     try {
       await processMutation.mutateAsync(invoice.id);
-      toast.success('Фактурата е успешно обработена');
+      toast.success(t('invoiceDetail.processSuccess'));
     } catch {
-      toast.error('Грешка при обработка на фактурата');
+      toast.error(t('invoiceDetail.processError'));
     }
   };
 
@@ -243,10 +246,10 @@ export function InvoiceDetail() {
 
     try {
       await updateMutation.mutateAsync({ id: invoice.id, payload });
-      toast.success('Промените се зачувани');
+      toast.success(t('invoiceDetail.saveSuccess'));
       setDirty(false);
     } catch {
-      toast.error('Грешка при зачувување');
+      toast.error(t('invoiceDetail.saveError'));
     }
   };
 
@@ -257,7 +260,7 @@ export function InvoiceDetail() {
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="truncate text-lg font-semibold text-slate-900">
-                {invoice?.invoiceNumber || 'Фактура'}
+                {invoice?.invoiceNumber || t('invoiceDetail.invoice')}
               </h2>
               {invoice && <InvoiceStatusBadge status={invoice.status} />}
               {invoice && <InvoiceTypeBadge type={invoice.type} />}
@@ -272,14 +275,14 @@ export function InvoiceDetail() {
                 leftIcon={<Save size={14} />}
                 className="!h-8 !px-3 !text-xs"
               >
-                Зачувај
+                {t('invoiceDetail.save')}
               </Button>
             )}
             <button
               type="button"
               onClick={close}
               className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              aria-label="Затвори"
+              aria-label={t('invoiceDetail.close')}
             >
               <X size={18} />
             </button>
@@ -290,36 +293,36 @@ export function InvoiceDetail() {
           <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               <MetaField
-                label="Број на фактура"
+                label={t('invoiceDetail.invoiceNumber')}
                 value={form.invoiceNumber}
                 onChange={(v) => patch((d) => ({ ...d, invoiceNumber: v }))}
               />
               <MetaField
-                label="Датум"
+                label={t('invoiceDetail.date')}
                 type="date"
                 value={form.invoiceDate}
                 onChange={(v) => patch((d) => ({ ...d, invoiceDate: v }))}
                 display={form.invoiceDate ? formatDate(form.invoiceDate) : undefined}
               />
               <MetaField
-                label="Рок за плаќање"
+                label={t('invoiceDetail.dueDate')}
                 type="date"
                 value={form.dueDate}
                 onChange={(v) => patch((d) => ({ ...d, dueDate: v }))}
                 display={form.dueDate ? formatDate(form.dueDate) : undefined}
               />
               <MetaField
-                label="Период"
+                label={t('invoiceDetail.period')}
                 value={form.servicePeriod}
                 onChange={(v) => patch((d) => ({ ...d, servicePeriod: v }))}
               />
               <MetaField
-                label="Место на издавање"
+                label={t('invoiceDetail.placeOfIssue')}
                 value={form.placeOfIssue}
                 onChange={(v) => patch((d) => ({ ...d, placeOfIssue: v }))}
               />
               <MetaField
-                label="Валута"
+                label={t('invoiceDetail.currency')}
                 value={form.currency}
                 onChange={(v) => patch((d) => ({ ...d, currency: v }))}
               />
@@ -327,7 +330,7 @@ export function InvoiceDetail() {
 
             <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
               <PartyCard
-                title="Добавувач"
+                title={t('invoiceDetail.supplier')}
                 accent="indigo"
                 party={form.supplierParty}
                 onChange={(key, value) => setPartyField('supplierParty', key, value)}
@@ -336,7 +339,7 @@ export function InvoiceDetail() {
                 onBankRemove={(idx) => removeBankAccount('supplierParty', idx)}
               />
               <PartyCard
-                title="Купувач"
+                title={t('invoiceDetail.customer')}
                 accent="amber"
                 party={form.customerParty}
                 onChange={(key, value) => setPartyField('customerParty', key, value)}
@@ -346,266 +349,9 @@ export function InvoiceDetail() {
               />
             </div>
 
-            <section className="mt-5 overflow-hidden rounded-xl border border-slate-200 bg-white">
-              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
-                <div>
-                  <h3 className="text-sm font-semibold text-slate-900">Ставки на фактура</h3>
-                  <p className="text-[11px] text-slate-500">
-                    {form.items.length} {form.items.length === 1 ? 'ставка' : 'ставки'}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    patch((d) => ({
-                      ...d,
-                      items: [
-                        ...d.items,
-                        {
-                          itemCode: null,
-                          description: '',
-                          quantity: null,
-                          unit: null,
-                          protectedPrice: null,
-                          discountPercent: null,
-                          priceExVat: null,
-                          netAmount: null,
-                          vatRate: null,
-                          vatAmount: null,
-                          priceInclVat: null,
-                          totalAmount: null,
-                        },
-                      ],
-                    }))
-                  }
-                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
-                >
-                  <Plus size={13} /> Додај ставка
-                </button>
-              </div>
-              {form.items.length === 0 ? (
-                <div className="px-5 py-10 text-center">
-                  <p className="text-sm text-slate-400">Нема ставки на оваа фактура</p>
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[1360px] text-sm">
-                    <thead className="bg-slate-50/70 text-[10px] uppercase tracking-[0.08em] text-slate-500">
-                      <tr>
-                        <th className="w-8 px-1 py-2.5 text-left font-semibold">#</th>
-                        <th className="w-20 px-1 py-2.5 text-left font-semibold">Шифра</th>
-                        <th className="min-w-[180px] px-1 py-2.5 text-left font-semibold">Опис</th>
-                        <th className="w-20 px-1 py-2.5 text-right font-semibold">Кол.</th>
-                        <th className="w-14 px-1 py-2.5 text-right font-semibold">Ед.</th>
-                        <th className="w-28 px-1 py-2.5 text-right font-semibold">Зашт.цена</th>
-                        <th className="w-16 px-1 py-2.5 text-right font-semibold">Раб%</th>
-                        <th className="w-28 px-1 py-2.5 text-right font-semibold">Цена</th>
-                        <th className="w-32 px-1 py-2.5 text-right font-semibold">Нето</th>
-                        <th className="w-16 px-1 py-2.5 text-right font-semibold">ДДВ%</th>
-                        <th className="w-28 px-1 py-2.5 text-right font-semibold">ДДВ</th>
-                        <th className="w-28 px-1 py-2.5 text-right font-semibold">Цена со ДДВ</th>
-                        <th className="w-32 px-1 py-2.5 text-right font-semibold">Вкупно</th>
-                        <th className="w-8" />
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {form.items.map((item, idx) => {
-                        const setField = (patch2: Partial<InvoiceItem>) =>
-                          patch((d) => ({
-                            ...d,
-                            items: d.items.map((it, i) => (i === idx ? { ...it, ...patch2 } : it)),
-                          }));
+            <ItemsSection form={form} patch={patch} />
 
-                        return (
-                          <tr key={idx} className="group transition hover:bg-indigo-50/20">
-                            <td className="px-1 py-1.5 align-top text-xs text-slate-400">{idx + 1}</td>
-                            <td className="px-1 py-1.5 align-top">
-                              <InlineInput
-                                value={item.itemCode ?? ''}
-                                onChange={(v) => setField({ itemCode: v || null })}
-                              />
-                            </td>
-                            <td className="px-1 py-1.5 align-top">
-                              <InlineInput
-                                value={item.description}
-                                placeholder="Опис"
-                                onChange={(v) => setField({ description: v })}
-                                className="!text-sm"
-                              />
-                            </td>
-                            <td className="px-1 py-1.5 align-top">
-                              <NumCell
-                                value={item.quantity}
-                                onChange={(v) => setField({ quantity: v })}
-                              />
-                            </td>
-                            <td className="px-1 py-1.5 align-top">
-                              <InlineInput
-                                value={item.unit ?? ''}
-                                align="right"
-                                onChange={(v) => setField({ unit: v || null })}
-                              />
-                            </td>
-                            <td className="px-1 py-1.5 align-top">
-                              <NumCell
-                                value={item.protectedPrice}
-                                onChange={(v) => setField({ protectedPrice: v })}
-                              />
-                            </td>
-                            <td className="px-1 py-1.5 align-top">
-                              <NumCell
-                                value={item.discountPercent}
-                                onChange={(v) => setField({ discountPercent: v })}
-                                suffix="%"
-                              />
-                            </td>
-                            <td className="px-1 py-1.5 align-top">
-                              <NumCell
-                                value={item.priceExVat}
-                                onChange={(v) => setField({ priceExVat: v })}
-                              />
-                            </td>
-                            <td className="px-1 py-1.5 align-top">
-                              <NumCell
-                                value={item.netAmount}
-                                onChange={(v) => setField({ netAmount: v })}
-                              />
-                            </td>
-                            <td className="px-1 py-1.5 align-top">
-                              <NumCell
-                                value={item.vatRate}
-                                onChange={(v) => setField({ vatRate: v })}
-                                suffix="%"
-                              />
-                            </td>
-                            <td className="px-1 py-1.5 align-top">
-                              <NumCell
-                                value={item.vatAmount}
-                                onChange={(v) => setField({ vatAmount: v })}
-                              />
-                            </td>
-                            <td className="px-1 py-1.5 align-top">
-                              <NumCell
-                                value={item.priceInclVat}
-                                onChange={(v) => setField({ priceInclVat: v })}
-                              />
-                            </td>
-                            <td className="px-1 py-1.5 align-top">
-                              <NumCell
-                                value={item.totalAmount}
-                                onChange={(v) => setField({ totalAmount: v })}
-                                emphasis
-                              />
-                            </td>
-                            <td className="pr-2 align-top">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  patch((d) => ({
-                                    ...d,
-                                    items: d.items.filter((_, i) => i !== idx),
-                                  }))
-                                }
-                                className="mt-1.5 rounded p-1 text-slate-300 opacity-0 transition group-hover:opacity-100 hover:bg-red-50 hover:text-red-500"
-                                aria-label="Избриши ставка"
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-              <div className="flex justify-end border-t border-slate-100 bg-slate-50/50 px-5 py-4">
-                <dl className="w-full max-w-sm divide-y divide-slate-100">
-                  {SUMMARY_FIELDS.map(({ key, label, emphasis }) => (
-                    <SummaryRow
-                      key={key}
-                      label={label}
-                      emphasis={emphasis}
-                      value={form.summary[key] ?? null}
-                      onChange={(v) =>
-                        patch((d) => ({ ...d, summary: { ...d.summary, [key]: v } }))
-                      }
-                    />
-                  ))}
-                </dl>
-              </div>
-            </section>
-
-            <section className="mt-5 rounded-xl border border-slate-200 bg-white">
-              <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-                <div>
-                  <h3 className="text-sm font-semibold text-slate-900">Дополнителни податоци</h3>
-                  <p className="text-[11px] text-slate-500">Сè друго извлечено од фактурата</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    patch((d) => ({
-                      ...d,
-                      additionalFields: [...d.additionalFields, { key: '', value: '' }],
-                    }))
-                  }
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                >
-                  <Plus size={13} /> Додај поле
-                </button>
-              </div>
-              {form.additionalFields.length === 0 ? (
-                <p className="px-4 py-5 text-center text-xs text-slate-400">
-                  Нема дополнителни податоци
-                </p>
-              ) : (
-                <ul className="divide-y divide-slate-100">
-                  {form.additionalFields.map((field, idx) => (
-                    <li key={idx} className="flex items-center gap-2 px-4 py-2">
-                      <InlineInput
-                        placeholder="Етикета"
-                        value={field.key}
-                        onChange={(v) =>
-                          patch((d) => ({
-                            ...d,
-                            additionalFields: d.additionalFields.map((f, i) =>
-                              i === idx ? { ...f, key: v } : f,
-                            ),
-                          }))
-                        }
-                        className="flex-[0_0_38%] font-medium"
-                      />
-                      <InlineInput
-                        placeholder="/"
-                        value={field.value == null ? '' : String(field.value)}
-                        onChange={(v) =>
-                          patch((d) => ({
-                            ...d,
-                            additionalFields: d.additionalFields.map((f, i) =>
-                              i === idx ? { ...f, value: parseAdditionalFieldValue(v) } : f,
-                            ),
-                          }))
-                        }
-                        className="flex-1"
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          patch((d) => ({
-                            ...d,
-                            additionalFields: d.additionalFields.filter((_, i) => i !== idx),
-                          }))
-                        }
-                        className="rounded p-1 text-slate-300 hover:bg-red-50 hover:text-red-500"
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+            <AdditionalFieldsSection form={form} patch={patch} />
           </div>
         )}
 
@@ -617,7 +363,7 @@ export function InvoiceDetail() {
             leftIcon={<Sparkles size={14} />}
             className="!h-9 !text-xs"
           >
-            Повторно обработи со AI
+            {t('invoiceDetail.reprocessAI')}
           </Button>
           <Button
             onClick={handleSave}
@@ -625,11 +371,266 @@ export function InvoiceDetail() {
             leftIcon={<Save size={14} />}
             className="!h-9 !text-xs"
           >
-            {updateMutation.isPending ? 'Зачувува...' : 'Зачувај промени'}
+            {updateMutation.isPending ? t('invoiceDetail.saving') : t('invoiceDetail.saveChanges')}
           </Button>
         </div>
       </aside>
     </div>
+  );
+}
+
+function ItemsSection({
+  form,
+  patch,
+}: {
+  form: FormState;
+  patch: (updater: (draft: FormState) => FormState) => void;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <section className="mt-5 overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
+        <div>
+          <h3 className="text-sm font-semibold text-slate-900">{t('invoiceDetail.items')}</h3>
+          <p className="text-[11px] text-slate-500">
+            {form.items.length} {form.items.length === 1 ? t('invoiceDetail.item') : t('invoiceDetail.itemsPlural')}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() =>
+            patch((d) => ({
+              ...d,
+              items: [
+                ...d.items,
+                {
+                  itemCode: null,
+                  description: '',
+                  quantity: null,
+                  unit: null,
+                  protectedPrice: null,
+                  discountPercent: null,
+                  priceExVat: null,
+                  netAmount: null,
+                  vatRate: null,
+                  vatAmount: null,
+                  priceInclVat: null,
+                  totalAmount: null,
+                },
+              ],
+            }))
+          }
+          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+        >
+          <Plus size={13} /> {t('invoiceDetail.addItem')}
+        </button>
+      </div>
+      {form.items.length === 0 ? (
+        <div className="px-5 py-10 text-center">
+          <p className="text-sm text-slate-400">{t('invoiceDetail.noItems')}</p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[1360px] text-sm">
+            <thead className="bg-slate-50/70 text-[10px] uppercase tracking-[0.08em] text-slate-500">
+              <tr>
+                <th className="w-8 px-1 py-2.5 text-left font-semibold">#</th>
+                <th className="w-20 px-1 py-2.5 text-left font-semibold">{t('invoiceDetail.code')}</th>
+                <th className="min-w-[180px] px-1 py-2.5 text-left font-semibold">{t('invoiceDetail.description')}</th>
+                <th className="w-20 px-1 py-2.5 text-right font-semibold">{t('invoiceDetail.qty')}</th>
+                <th className="w-14 px-1 py-2.5 text-right font-semibold">{t('invoiceDetail.unit')}</th>
+                <th className="w-28 px-1 py-2.5 text-right font-semibold">{t('invoiceDetail.protectedPrice')}</th>
+                <th className="w-16 px-1 py-2.5 text-right font-semibold">{t('invoiceDetail.discountPct')}</th>
+                <th className="w-28 px-1 py-2.5 text-right font-semibold">{t('invoiceDetail.price')}</th>
+                <th className="w-32 px-1 py-2.5 text-right font-semibold">{t('invoiceDetail.net')}</th>
+                <th className="w-16 px-1 py-2.5 text-right font-semibold">{t('invoiceDetail.vatPct')}</th>
+                <th className="w-28 px-1 py-2.5 text-right font-semibold">{t('invoiceDetail.vatAmount')}</th>
+                <th className="w-28 px-1 py-2.5 text-right font-semibold">{t('invoiceDetail.priceInclVat')}</th>
+                <th className="w-32 px-1 py-2.5 text-right font-semibold">{t('invoiceDetail.totalAmount')}</th>
+                <th className="w-8" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {form.items.map((item, idx) => {
+                const setField = (patch2: Partial<InvoiceItem>) =>
+                  patch((d) => ({
+                    ...d,
+                    items: d.items.map((it, i) => (i === idx ? { ...it, ...patch2 } : it)),
+                  }));
+
+                return (
+                  <tr key={idx} className="group transition hover:bg-indigo-50/20">
+                    <td className="px-1 py-1.5 align-top text-xs text-slate-400">{idx + 1}</td>
+                    <td className="px-1 py-1.5 align-top">
+                      <InlineInput
+                        value={item.itemCode ?? ''}
+                        onChange={(v) => setField({ itemCode: v || null })}
+                      />
+                    </td>
+                    <td className="px-1 py-1.5 align-top">
+                      <InlineInput
+                        value={item.description}
+                        placeholder={t('invoiceDetail.description')}
+                        onChange={(v) => setField({ description: v })}
+                        className="!text-sm"
+                      />
+                    </td>
+                    <td className="px-1 py-1.5 align-top">
+                      <NumCell value={item.quantity} onChange={(v) => setField({ quantity: v })} />
+                    </td>
+                    <td className="px-1 py-1.5 align-top">
+                      <InlineInput
+                        value={item.unit ?? ''}
+                        align="right"
+                        onChange={(v) => setField({ unit: v || null })}
+                      />
+                    </td>
+                    <td className="px-1 py-1.5 align-top">
+                      <NumCell value={item.protectedPrice} onChange={(v) => setField({ protectedPrice: v })} />
+                    </td>
+                    <td className="px-1 py-1.5 align-top">
+                      <NumCell value={item.discountPercent} onChange={(v) => setField({ discountPercent: v })} suffix="%" />
+                    </td>
+                    <td className="px-1 py-1.5 align-top">
+                      <NumCell value={item.priceExVat} onChange={(v) => setField({ priceExVat: v })} />
+                    </td>
+                    <td className="px-1 py-1.5 align-top">
+                      <NumCell value={item.netAmount} onChange={(v) => setField({ netAmount: v })} />
+                    </td>
+                    <td className="px-1 py-1.5 align-top">
+                      <NumCell value={item.vatRate} onChange={(v) => setField({ vatRate: v })} suffix="%" />
+                    </td>
+                    <td className="px-1 py-1.5 align-top">
+                      <NumCell value={item.vatAmount} onChange={(v) => setField({ vatAmount: v })} />
+                    </td>
+                    <td className="px-1 py-1.5 align-top">
+                      <NumCell value={item.priceInclVat} onChange={(v) => setField({ priceInclVat: v })} />
+                    </td>
+                    <td className="px-1 py-1.5 align-top">
+                      <NumCell value={item.totalAmount} onChange={(v) => setField({ totalAmount: v })} emphasis />
+                    </td>
+                    <td className="pr-2 align-top">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          patch((d) => ({
+                            ...d,
+                            items: d.items.filter((_, i) => i !== idx),
+                          }))
+                        }
+                        className="mt-1.5 rounded p-1 text-slate-300 opacity-0 transition group-hover:opacity-100 hover:bg-red-50 hover:text-red-500"
+                        aria-label={t('invoiceDetail.deleteItem')}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div className="flex justify-end border-t border-slate-100 bg-slate-50/50 px-5 py-4">
+        <dl className="w-full max-w-sm divide-y divide-slate-100">
+          {SUMMARY_FIELD_KEYS.map(({ key, labelKey, emphasis }) => (
+            <SummaryRow
+              key={key}
+              label={t(labelKey)}
+              emphasis={emphasis}
+              value={form.summary[key] ?? null}
+              onChange={(v) =>
+                patch((d) => ({ ...d, summary: { ...d.summary, [key]: v } }))
+              }
+            />
+          ))}
+        </dl>
+      </div>
+    </section>
+  );
+}
+
+function AdditionalFieldsSection({
+  form,
+  patch,
+}: {
+  form: FormState;
+  patch: (updater: (draft: FormState) => FormState) => void;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <section className="mt-5 rounded-xl border border-slate-200 bg-white">
+      <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+        <div>
+          <h3 className="text-sm font-semibold text-slate-900">{t('invoiceDetail.additionalData')}</h3>
+          <p className="text-[11px] text-slate-500">{t('invoiceDetail.additionalDataDesc')}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() =>
+            patch((d) => ({
+              ...d,
+              additionalFields: [...d.additionalFields, { key: '', value: '' }],
+            }))
+          }
+          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+        >
+          <Plus size={13} /> {t('invoiceDetail.addField')}
+        </button>
+      </div>
+      {form.additionalFields.length === 0 ? (
+        <p className="px-4 py-5 text-center text-xs text-slate-400">
+          {t('invoiceDetail.noAdditionalData')}
+        </p>
+      ) : (
+        <ul className="divide-y divide-slate-100">
+          {form.additionalFields.map((field, idx) => (
+            <li key={idx} className="flex items-center gap-2 px-4 py-2">
+              <InlineInput
+                placeholder={t('invoiceDetail.label')}
+                value={field.key}
+                onChange={(v) =>
+                  patch((d) => ({
+                    ...d,
+                    additionalFields: d.additionalFields.map((f, i) =>
+                      i === idx ? { ...f, key: v } : f,
+                    ),
+                  }))
+                }
+                className="flex-[0_0_38%] font-medium"
+              />
+              <InlineInput
+                placeholder="/"
+                value={field.value == null ? '' : String(field.value)}
+                onChange={(v) =>
+                  patch((d) => ({
+                    ...d,
+                    additionalFields: d.additionalFields.map((f, i) =>
+                      i === idx ? { ...f, value: parseAdditionalFieldValue(v) } : f,
+                    ),
+                  }))
+                }
+                className="flex-1"
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  patch((d) => ({
+                    ...d,
+                    additionalFields: d.additionalFields.filter((_, i) => i !== idx),
+                  }))
+                }
+                className="rounded p-1 text-slate-300 hover:bg-red-50 hover:text-red-500"
+              >
+                <Trash2 size={13} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -650,6 +651,7 @@ function PartyCard({
   onBankAdd: () => void;
   onBankRemove: (idx: number) => void;
 }) {
+  const { t } = useTranslation();
   const accentClass =
     accent === 'indigo'
       ? 'bg-gradient-to-r from-indigo-500 to-indigo-400'
@@ -664,10 +666,10 @@ function PartyCard({
         <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
       </div>
       <dl className="divide-y divide-slate-100">
-        {PARTY_FIELDS.map(({ key, label }) => (
+        {PARTY_FIELD_KEYS.map(({ key, labelKey }) => (
           <div key={key} className="grid grid-cols-[120px_1fr] items-center gap-3 px-4 py-2">
             <dt className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
-              {label}
+              {t(labelKey)}
             </dt>
             <dd>
               <InlineInput
@@ -681,14 +683,14 @@ function PartyCard({
         <div className="px-4 py-2">
           <div className="mb-1 flex items-center justify-between">
             <dt className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
-              Банкарски сметки
+              {t('party.bankAccounts')}
             </dt>
             <button
               type="button"
               onClick={onBankAdd}
               className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900"
             >
-              <Plus size={12} /> Додај
+              <Plus size={12} /> {t('party.addAccount')}
             </button>
           </div>
           {banks.length === 0 ? (
@@ -699,13 +701,13 @@ function PartyCard({
                 <li key={i} className="flex items-center gap-1.5">
                   <InlineInput
                     value={b.accountNumber ?? ''}
-                    placeholder="Сметка"
+                    placeholder={t('party.accountPlaceholder')}
                     onChange={(v) => onBankChange(i, { accountNumber: v || null })}
                     className="flex-1 font-mono !text-[12px]"
                   />
                   <InlineInput
                     value={b.bankName ?? ''}
-                    placeholder="Банка"
+                    placeholder={t('party.bankPlaceholder')}
                     onChange={(v) => onBankChange(i, { bankName: v || null })}
                     className="flex-1"
                   />
@@ -713,7 +715,7 @@ function PartyCard({
                     type="button"
                     onClick={() => onBankRemove(i)}
                     className="rounded p-1 text-slate-300 hover:bg-red-50 hover:text-red-500"
-                    aria-label="Избриши сметка"
+                    aria-label={t('invoiceDetail.deleteAccount')}
                   >
                     <Trash2 size={12} />
                   </button>

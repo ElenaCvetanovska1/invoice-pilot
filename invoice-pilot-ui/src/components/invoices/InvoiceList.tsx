@@ -5,6 +5,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { SkeletonRow } from '@/components/ui/SkeletonRow';
 import { useCompanies } from '@/hooks/useCompanies';
 import { useDeleteInvoice, useInvoices } from '@/hooks/useInvoices';
+import { useTranslation } from '@/hooks/useTranslation';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { useAppStore } from '@/store/appStore';
 import type { Invoice, InvoiceStatus, InvoiceType } from '@/types';
@@ -21,18 +22,19 @@ export function InvoiceList({ type, search, companyFilter, statusFilter }: Invoi
   const { data: companies = [] } = useCompanies();
   const openDetail = useAppStore((s) => s.openInvoiceDetail);
   const deleteInvoice = useDeleteInvoice();
+  const { t } = useTranslation();
 
   const getCompanyName = (id: string) =>
     companies.find((c) => c.id === id)?.name ?? '—';
 
   const handleDelete = async (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    if (!confirm('Дали сте сигурни дека сакате да ја избришете оваа фактура?')) return;
+    if (!confirm(t('invoiceList.confirmDelete'))) return;
     try {
       await deleteInvoice.mutateAsync(id);
-      toast.success('Фактурата е избришана');
+      toast.success(t('invoiceList.deleteSuccess'));
     } catch {
-      toast.error('Настана грешка при бришење');
+      toast.error(t('invoiceList.deleteError'));
     }
   };
 
@@ -50,17 +52,17 @@ export function InvoiceList({ type, search, companyFilter, statusFilter }: Invoi
       <table className="w-full min-w-[900px]">
         <thead className="bg-slate-50">
           <tr className="text-left text-xs font-medium uppercase tracking-wider text-slate-500">
-            <th className="px-4 py-3">Број</th>
-            <th className="px-4 py-3">Фирма</th>
+            <th className="px-4 py-3">{t('invoiceList.number')}</th>
+            <th className="px-4 py-3">{t('invoiceList.company')}</th>
             <th className="px-4 py-3">
-              {type === 'incoming' ? 'Добавувач' : 'Купувач'}
+              {type === 'incoming' ? t('invoiceList.supplier') : t('invoiceList.customer')}
             </th>
-            <th className="px-4 py-3">Датум</th>
-            <th className="px-4 py-3 text-right">Износ</th>
-            <th className="px-4 py-3 text-right">ДДВ</th>
-            <th className="px-4 py-3 text-right">Вкупно</th>
-            <th className="px-4 py-3">Статус</th>
-            <th className="px-4 py-3 text-right">Акции</th>
+            <th className="px-4 py-3">{t('invoiceList.date')}</th>
+            <th className="px-4 py-3 text-right">{t('invoiceList.netAmount')}</th>
+            <th className="px-4 py-3 text-right">{t('invoiceList.vat')}</th>
+            <th className="px-4 py-3 text-right">{t('invoiceList.total')}</th>
+            <th className="px-4 py-3">{t('invoiceList.status')}</th>
+            <th className="px-4 py-3 text-right">{t('invoiceList.actions')}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100 text-sm">
@@ -71,8 +73,8 @@ export function InvoiceList({ type, search, companyFilter, statusFilter }: Invoi
               <td colSpan={9} className="px-4 py-12">
                 <EmptyState
                   icon={FileText}
-                  title="Нема пронајдени фактури"
-                  description="Прикачете нова фактура за да почнете."
+                  title={t('invoiceList.noResults')}
+                  description={t('invoiceList.noResultsDesc')}
                 />
               </td>
             </tr>
@@ -112,7 +114,7 @@ export function InvoiceList({ type, search, companyFilter, statusFilter }: Invoi
                         openDetail(invoice.id);
                       }}
                       className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-                      aria-label="Прегледај"
+                      aria-label={t('invoiceList.view')}
                     >
                       <Eye size={16} />
                     </button>
@@ -120,7 +122,7 @@ export function InvoiceList({ type, search, companyFilter, statusFilter }: Invoi
                       type="button"
                       onClick={(e) => handleDelete(e, invoice.id)}
                       className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-500"
-                      aria-label="Избриши"
+                      aria-label={t('invoiceList.delete')}
                     >
                       <Trash2 size={16} />
                     </button>

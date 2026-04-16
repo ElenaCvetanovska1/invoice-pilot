@@ -8,6 +8,7 @@ import { Modal } from '@/components/ui/Modal';
 import { CompaniesPage } from '@/pages/CompaniesPage';
 import { Dashboard } from '@/pages/Dashboard';
 import { InvoicesPage } from '@/pages/InvoicesPage';
+import { useTranslation } from '@/hooks/useTranslation';
 import { useAppStore } from '@/store/appStore';
 
 const queryClient = new QueryClient({
@@ -26,17 +27,18 @@ function GlobalModals() {
   const isUploadModalOpen = useAppStore((s) => s.isUploadModalOpen);
   const closeUploadModal = useAppStore((s) => s.closeUploadModal);
   const detailInvoiceId = useAppStore((s) => s.detailInvoiceId);
+  const { t } = useTranslation();
 
   return (
     <>
       <Modal
         open={isCompanyModalOpen}
         onClose={closeCompanyModal}
-        title={editingCompanyId ? 'Уреди фирма' : 'Додај нова фирма'}
+        title={editingCompanyId ? t('companyForm.editTitle') : t('companyForm.addTitle')}
       >
         {isCompanyModalOpen && <CompanyForm key={editingCompanyId ?? 'new'} />}
       </Modal>
-      <Modal open={isUploadModalOpen} onClose={closeUploadModal} title="Прикачи фактура">
+      <Modal open={isUploadModalOpen} onClose={closeUploadModal} title={t('upload.title')}>
         {isUploadModalOpen && <InvoiceUpload />}
       </Modal>
       {detailInvoiceId && <InvoiceDetail />}

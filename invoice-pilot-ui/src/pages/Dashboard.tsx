@@ -18,6 +18,7 @@ import { InvoiceTypeBadge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { useCompanies } from '@/hooks/useCompanies';
 import { useCreateInvoice, useInvoices, useProcessInvoice } from '@/hooks/useInvoices';
+import { useTranslation } from '@/hooks/useTranslation';
 import { api } from '@/lib/api';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { useAppStore } from '@/store/appStore';
@@ -44,6 +45,7 @@ export function Dashboard() {
   const createInvoice = useCreateInvoice();
   const processInvoice = useProcessInvoice();
   const openDetail = useAppStore((s) => s.openInvoiceDetail);
+  const { t } = useTranslation();
 
   const [jobs, setJobs] = useState<UploadJob[]>([]);
   const [companyId, setCompanyId] = useState<string>('');
@@ -53,12 +55,11 @@ export function Dashboard() {
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
   const addFiles = (files: File[]) => {
-    // If there are completed jobs from a previous batch, clear them before adding new.
     setJobs((prev) => prev.filter((j) => j.status !== 'done'));
     const accepted: UploadJob[] = [];
     for (const f of files) {
       if (f.size > MAX_SIZE) {
-        toast.error(`${f.name}: премногу голем (макс 10MB)`);
+        toast.error(`${f.name}: ${t('upload.tooLarge')}`);
         continue;
       }
       const job: UploadJob = {
@@ -92,7 +93,7 @@ export function Dashboard() {
       'image/webp': ['.webp'],
     },
     onDrop: (accepted) => addFiles(accepted),
-    onDropRejected: () => toast.error('Непоздржан формат или премногу голем фајл.'),
+    onDropRejected: () => toast.error(t('upload.unsupported')),
   });
 
   const handleCameraChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -134,8 +135,8 @@ export function Dashboard() {
         invoiceNumber: `F-${Date.now().toString().slice(-6)}`,
         invoiceDate: new Date().toISOString().slice(0, 10),
         dueDate: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
-        supplier: type === 'incoming' ? 'Непознат добавувач' : company?.name ?? '',
-        customer: type === 'incoming' ? company?.name ?? '' : 'Непознат купувач',
+        supplier: type === 'incoming' ? t('common.unknownSupplier') : company?.name ?? '',
+        customer: type === 'incoming' ? company?.name ?? '' : t('common.unknownCustomer'),
         items: [],
         netAmount: 0,
         vatAmount: 0,
@@ -149,14 +150,14 @@ export function Dashboard() {
       await processInvoice.mutateAsync(invoice.id);
       updateJob(job.id, { status: 'done', progress: 100, invoiceId: invoice.id });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Грешка';
+      const message = err instanceof Error ? err.message : t('common.error');
       updateJob(job.id, { status: 'error', error: message });
     }
   };
 
   const runAll = async () => {
     if (!companyId) {
-      toast.error('Изберете фирма пред обработка');
+      toast.error(t('common.selectCompanyFirst'));
       return;
     }
     const pending = jobs.filter((j) => j.status === 'pending' || j.status === 'error');
@@ -181,25 +182,22 @@ export function Dashboard() {
   const companyName = (id: string) => companies.find((c) => c.id === id)?.name ?? '—';
 
   return (
-    <Layout title="Почетна" subtitle="Прикачи, обработи и следи ги твоите фактури">
-      {/* HERO — navy luxury, responsive */}
+    <Layout title={t('dashboard.title')} subtitle={t('dashboard.subtitle')}>
+      {/* HERO */}
       <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 p-6 shadow-[0_16px_50px_-18px_rgba(15,23,42,0.7)] sm:p-8 lg:p-10">
         <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-amber-400/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-28 -left-28 h-80 w-80 rounded-full bg-indigo-500/20 blur-3xl" />
         <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-300/50 to-transparent" />
 
         <div className="relative">
-          {/* Header */}
           <div className="mb-5 flex items-center gap-2 sm:mb-6">
             <span className="h-1 w-1 rounded-full bg-amber-300" />
             <span className="text-[10px] font-medium uppercase tracking-[0.24em] text-amber-200/90 sm:text-xs">
-              InvoicePilot · Нова фактура
+              {t('dashboard.newInvoice')}
             </span>
-          </div>       
+          </div>
 
-          {/* Content grid */}
           <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-[1fr_300px] lg:gap-5">
-            {/* Drop zone */}
             <div
               {...getRootProps()}
               className={`group relative rounded-xl border border-dashed transition ${
@@ -214,10 +212,10 @@ export function Dashboard() {
                   <Upload size={20} strokeWidth={2.25} />
                 </div>
                 <p className="text-sm font-medium text-white sm:text-base">
-                  Повлечи ги фактурите овде
+                  {t('dashboard.dragHere')}
                 </p>
                 <p className="mt-1 text-[11px] text-slate-400 sm:text-xs">
-                  PDF, JPG, PNG, WEBP · до 10MB
+                  {t('dashboard.fileFormats')}
                 </p>
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                   <button
@@ -226,7 +224,7 @@ export function Dashboard() {
                     className="inline-flex items-center gap-1.5 rounded-lg bg-white px-4 py-2 text-xs font-semibold text-slate-900 shadow-md shadow-black/10 transition hover:bg-amber-50"
                   >
                     <Upload size={13} />
-                    Избери фајлови
+                    {t('dashboard.chooseFiles')}
                   </button>
                   <button
                     type="button"
@@ -234,7 +232,7 @@ export function Dashboard() {
                     className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-xs font-medium text-white backdrop-blur transition hover:bg-white/10"
                   >
                     <Camera size={13} />
-                    Камера
+                    {t('dashboard.camera')}
                   </button>
                   <input
                     ref={cameraInputRef}
@@ -249,11 +247,10 @@ export function Dashboard() {
               </div>
             </div>
 
-            {/* Metadata */}
             <div className="flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 backdrop-blur">
               <div>
                 <label className="mb-1.5 block text-[10px] font-medium uppercase tracking-[0.2em] text-slate-400">
-                  Фирма
+                  {t('dashboard.company')}
                 </label>
                 <select
                   value={companyId}
@@ -262,7 +259,7 @@ export function Dashboard() {
                   className="h-10 w-full rounded-lg border border-white/15 bg-white/[0.06] px-3 text-sm text-white backdrop-blur focus:border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-300/20 disabled:opacity-60"
                 >
                   <option value="" className="bg-slate-900">
-                    — Изберете фирма —
+                    {t('dashboard.selectCompany')}
                   </option>
                   {companies.map((company) => (
                     <option key={company.id} value={company.id} className="bg-slate-900">
@@ -274,7 +271,7 @@ export function Dashboard() {
 
               <div>
                 <label className="mb-1.5 block text-[10px] font-medium uppercase tracking-[0.2em] text-slate-400">
-                  Тип на фактура
+                  {t('dashboard.invoiceType')}
                 </label>
                 <div className="inline-flex w-full rounded-lg border border-white/15 bg-white/[0.04] p-0.5">
                   <button
@@ -287,7 +284,7 @@ export function Dashboard() {
                         : 'text-slate-300 hover:text-white'
                     }`}
                   >
-                    Влезна
+                    {t('dashboard.incoming')}
                   </button>
                   <button
                     type="button"
@@ -299,7 +296,7 @@ export function Dashboard() {
                         : 'text-slate-300 hover:text-white'
                     }`}
                   >
-                    Излезна
+                    {t('dashboard.outgoing')}
                   </button>
                 </div>
               </div>
@@ -315,15 +312,15 @@ export function Dashboard() {
             <div>
               <h2 className="text-base font-semibold text-slate-900 sm:text-lg">
                 {allDone
-                  ? 'Обработени фактури'
+                  ? t('dashboard.processedInvoices')
                   : pendingCount === 0 && isRunning
-                    ? 'Во обработка'
-                    : 'Подготвени за обработка'}
+                    ? t('dashboard.processing')
+                    : t('dashboard.readyToProcess')}
               </h2>
               <p className="text-xs text-slate-500">
                 {allDone
-                  ? 'Кликни на фактура за да ја отвориш · додади нови за да ги замениш'
-                  : `${jobs.length} фајл${jobs.length === 1 ? '' : 'а'} во редица`}
+                  ? t('dashboard.clickToOpen')
+                  : `${jobs.length} ${t('dashboard.filesInQueue')}`}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -333,7 +330,7 @@ export function Dashboard() {
                   onClick={() => setJobs([])}
                   className="rounded-lg px-3 py-2 text-xs font-medium text-slate-500 hover:bg-slate-100"
                 >
-                  Исчисти
+                  {t('dashboard.clear')}
                 </button>
               )}
               {allDone ? (
@@ -342,7 +339,7 @@ export function Dashboard() {
                   onClick={() => setJobs([])}
                   leftIcon={<X size={16} />}
                 >
-                  Затвори
+                  {t('dashboard.close')}
                 </Button>
               ) : (
                 <Button
@@ -350,7 +347,7 @@ export function Dashboard() {
                   disabled={isRunning || pendingCount === 0}
                   leftIcon={isRunning ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
                 >
-                  {isRunning ? 'Обработува...' : `Обработи ${pendingCount > 0 ? `(${pendingCount})` : ''}`}
+                  {isRunning ? t('dashboard.processingBtn') : `${t('dashboard.processBtn')} ${pendingCount > 0 ? `(${pendingCount})` : ''}`}
                 </Button>
               )}
             </div>
@@ -419,9 +416,9 @@ export function Dashboard() {
                                 : 'text-slate-500'
                           }`}
                         >
-                          {job.status === 'pending' && `${(job.file.size / 1024).toFixed(0)} KB · подготвено`}
-                          {isDone && 'Обработено · кликни за преглед'}
-                          {job.status === 'error' && (job.error ?? 'Грешка')}
+                          {job.status === 'pending' && `${(job.file.size / 1024).toFixed(0)} KB · ${t('dashboard.prepared')}`}
+                          {isDone && t('dashboard.processedClick')}
+                          {job.status === 'error' && (job.error ?? t('common.error'))}
                         </p>
                       )}
                     </div>
@@ -437,7 +434,7 @@ export function Dashboard() {
                             removeJob(job.id);
                           }}
                           className="rounded-md p-1 text-slate-400 opacity-0 transition group-hover:opacity-100 hover:bg-slate-100 hover:text-slate-700"
-                          aria-label="Отстрани"
+                          aria-label={t('dashboard.remove')}
                         >
                           <X size={16} />
                         </button>
@@ -462,7 +459,7 @@ export function Dashboard() {
                 tab === 'processed' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Обработени
+              {t('dashboard.processed')}
               <span
                 className={`ml-2 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-semibold ${
                   tab === 'processed' ? 'bg-emerald-400 text-slate-900' : 'bg-slate-100 text-slate-600'
@@ -478,7 +475,7 @@ export function Dashboard() {
                 tab === 'unprocessed' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Необработени
+              {t('dashboard.unprocessed')}
               <span
                 className={`ml-2 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-semibold ${
                   tab === 'unprocessed' ? 'bg-amber-400 text-slate-900' : 'bg-slate-100 text-slate-600'
@@ -493,14 +490,14 @@ export function Dashboard() {
             onClick={() => navigate('/invoices')}
             className="text-xs font-medium text-slate-500 hover:text-slate-900"
           >
-            Види ги сите →
+            {t('dashboard.viewAll')}
           </button>
         </div>
 
         {visible.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-16 text-center">
             <p className="text-sm text-slate-500">
-              {tab === 'unprocessed' ? 'Нема необработени фактури' : 'Сè уште нема обработени фактури'}
+              {tab === 'unprocessed' ? t('dashboard.noUnprocessed') : t('dashboard.noProcessed')}
             </p>
           </div>
         ) : (
@@ -525,7 +522,7 @@ export function Dashboard() {
                   </div>
                   <div className="mt-5 flex items-end justify-between">
                     <div>
-                      <p className="text-[11px] text-slate-400">Износ</p>
+                      <p className="text-[11px] text-slate-400">{t('dashboard.amount')}</p>
                       <p className="text-lg font-semibold text-slate-900">
                         {formatCurrency(invoice.totalAmount)}
                       </p>
@@ -550,10 +547,10 @@ export function Dashboard() {
 
       {/* COMPACT STATS STRIP */}
       <section className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <MiniStat label="Фирми" value={companies.length} />
-        <MiniStat label="Влезни" value={invoices.filter((i) => i.type === 'incoming').length} />
-        <MiniStat label="Излезни" value={invoices.filter((i) => i.type === 'outgoing').length} />
-        <MiniStat label="Неплатени" value={invoices.filter((i) => i.status !== 'paid').length} />
+        <MiniStat label={t('dashboard.statCompanies')} value={companies.length} />
+        <MiniStat label={t('dashboard.statIncoming')} value={invoices.filter((i) => i.type === 'incoming').length} />
+        <MiniStat label={t('dashboard.statOutgoing')} value={invoices.filter((i) => i.type === 'outgoing').length} />
+        <MiniStat label={t('dashboard.statUnpaid')} value={invoices.filter((i) => i.status !== 'paid').length} />
       </section>
     </Layout>
   );

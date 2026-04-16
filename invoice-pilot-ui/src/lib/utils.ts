@@ -1,4 +1,5 @@
 import type { BusinessType, InvoiceStatus, InvoiceType } from '@/types';
+import { t } from '@/lib/i18n';
 
 export function formatCurrency(amount: number): string {
   const formatted = new Intl.NumberFormat('mk-MK', {
@@ -18,38 +19,30 @@ export function formatDate(isoDate: string): string {
   return `${day}.${month}.${year}`;
 }
 
+const statusKeys: Record<InvoiceStatus, 'invoiceStatus.unprocessed' | 'invoiceStatus.processed' | 'invoiceStatus.paid'> = {
+  unprocessed: 'invoiceStatus.unprocessed',
+  processed: 'invoiceStatus.processed',
+  paid: 'invoiceStatus.paid',
+};
+
 export function getInvoiceStatusLabel(status: InvoiceStatus): string {
-  switch (status) {
-    case 'unprocessed':
-      return 'Необработена';
-    case 'processed':
-      return 'Обработена';
-    case 'paid':
-      return 'Платена';
-    default:
-      return status;
-  }
+  return t(statusKeys[status] ?? status);
 }
 
 export function getInvoiceTypeLabel(type: InvoiceType): string {
-  return type === 'incoming' ? 'Влезна' : 'Излезна';
+  return t(type === 'incoming' ? 'invoiceType.incoming' : 'invoiceType.outgoing');
 }
 
+const businessKeys: Record<BusinessType, 'businessType.trade' | 'businessType.services' | 'businessType.production' | 'businessType.agriculture' | 'businessType.other'> = {
+  trade: 'businessType.trade',
+  services: 'businessType.services',
+  production: 'businessType.production',
+  agriculture: 'businessType.agriculture',
+  other: 'businessType.other',
+};
+
 export function getBusinessTypeLabel(type: BusinessType): string {
-  switch (type) {
-    case 'trade':
-      return 'Трговија';
-    case 'services':
-      return 'Услуги';
-    case 'production':
-      return 'Производство';
-    case 'agriculture':
-      return 'Земјоделство';
-    case 'other':
-      return 'Друго';
-    default:
-      return type;
-  }
+  return t(businessKeys[type] ?? type);
 }
 
 export function getInitials(name: string): string {

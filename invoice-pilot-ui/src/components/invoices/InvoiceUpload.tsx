@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
 import { useCompanies } from '@/hooks/useCompanies';
 import { useCreateInvoice, useProcessInvoice } from '@/hooks/useInvoices';
+import { useTranslation } from '@/hooks/useTranslation';
 import { api } from '@/lib/api';
 import { useAppStore } from '@/store/appStore';
 import type { InvoiceType } from '@/types';
@@ -31,6 +32,7 @@ export function InvoiceUpload() {
   const activeTab = useAppStore((s) => s.activeInvoiceTab);
   const createInvoice = useCreateInvoice();
   const processInvoice = useProcessInvoice();
+  const { t } = useTranslation();
 
   const [jobs, setJobs] = useState<UploadJob[]>([]);
   const [companyId, setCompanyId] = useState<string>(selectedCompanyId ?? '');
@@ -46,7 +48,7 @@ export function InvoiceUpload() {
     const accepted: UploadJob[] = [];
     for (const f of files) {
       if (f.size > MAX_SIZE) {
-        toast.error(`${f.name}: премногу голем (макс 10MB)`);
+        toast.error(`${f.name}: ${t('upload.tooLarge')}`);
         continue;
       }
       const job: UploadJob = {
@@ -85,7 +87,7 @@ export function InvoiceUpload() {
       'image/webp': ['.webp'],
     },
     onDrop: (accepted) => addFiles(accepted),
-    onDropRejected: () => toast.error('Непоздржан формат или премногу голем фајл.'),
+    onDropRejected: () => toast.error(t('upload.unsupported')),
   });
 
   const removeJob = (id: string) => {
@@ -124,8 +126,8 @@ export function InvoiceUpload() {
         invoiceNumber: `F-${Date.now().toString().slice(-6)}`,
         invoiceDate: new Date().toISOString().slice(0, 10),
         dueDate: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
-        supplier: type === 'incoming' ? 'Непознат добавувач' : company?.name ?? '',
-        customer: type === 'incoming' ? company?.name ?? '' : 'Непознат купувач',
+        supplier: type === 'incoming' ? t('common.unknownSupplier') : company?.name ?? '',
+        customer: type === 'incoming' ? company?.name ?? '' : t('common.unknownCustomer'),
         items: [],
         netAmount: 0,
         vatAmount: 0,
@@ -140,7 +142,7 @@ export function InvoiceUpload() {
       updateJob(job.id, { status: 'done', progress: 100 });
       return { ok: true, invoiceId: invoice.id };
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Грешка';
+      const message = err instanceof Error ? err.message : t('common.error');
       updateJob(job.id, { status: 'error', error: message });
       return { ok: false };
     }
@@ -148,11 +150,11 @@ export function InvoiceUpload() {
 
   const runAll = async () => {
     if (!companyId) {
-      toast.error('Изберете фирма');
+      toast.error(t('upload.selectCompanyError'));
       return;
     }
     if (jobs.length === 0) {
-      toast.error('Додајте барем еден фајл');
+      toast.error(t('upload.addFileError'));
       return;
     }
     setIsRunning(true);
@@ -168,18 +170,18 @@ export function InvoiceUpload() {
 
     if (failures === 0 && successIds.length > 0) {
       if (successIds.length === 1) {
-        toast.success('Фактурата е обработена');
+        toast.success(t('upload.singleSuccess'));
       } else {
-        toast.success(`Обработени ${successIds.length} фактури`);
+        toast.success(t('upload.multiSuccess', { count: successIds.length }));
       }
       setTimeout(() => {
         closeModal();
         if (successIds.length === 1) openDetail(successIds[0]);
       }, 1000);
     } else if (failures > 0 && successIds.length > 0) {
-      toast.error(`${successIds.length} успешни, ${failures} неуспешни — проверете ги грешките`);
+      toast.error(t('upload.partialError', { success: successIds.length, failures }));
     } else if (failures > 0) {
-      toast.error(`${failures} неуспешни — проверете ги грешките`);
+      toast.error(t('upload.allFailed', { failures }));
     }
   };
 
@@ -200,10 +202,10 @@ export function InvoiceUpload() {
           <Upload size={20} className="text-slate-500" />
         </div>
         <p className="text-sm font-medium text-slate-700">
-          Повлечете една или повеќе фактури овде
+          {t('upload.dragHere')}
         </p>
         <p className="mt-1 text-xs text-slate-500">
-          PDF, JPG, PNG, WEBP — макс 10MB по фајл
+          {t('upload.fileFormats')}
         </p>
       </div>
 
@@ -214,7 +216,7 @@ export function InvoiceUpload() {
           className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
         >
           <Camera size={16} className="text-blue-500" />
-          Сликај со камера
+          {t('upload.camera')}
         </button>
         <input
           ref={cameraInputRef}
@@ -231,7 +233,7 @@ export function InvoiceUpload() {
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">
-              {jobs.length} фајл(а)
+              {jobs.length} {t('upload.filesCount')}
             </span>
             {!isRunning && (
               <button
@@ -239,7 +241,7 @@ export function InvoiceUpload() {
                 onClick={() => setJobs([])}
                 className="text-xs text-slate-400 hover:text-slate-600"
               >
-                Исчисти
+                {t('upload.clear')}
               </button>
             )}
           </div>
@@ -272,8 +274,8 @@ export function InvoiceUpload() {
                   ) : (
                     <p className="text-[11px] text-slate-500">
                       {job.status === 'pending' && `${(job.file.size / 1024).toFixed(0)} KB`}
-                      {job.status === 'done' && 'Готово'}
-                      {job.status === 'error' && (job.error ?? 'Грешка')}
+                      {job.status === 'done' && t('upload.done')}
+                      {job.status === 'error' && (job.error ?? t('common.error'))}
                     </p>
                   )}
                 </div>
@@ -300,14 +302,14 @@ export function InvoiceUpload() {
       )}
 
       <div>
-        <label className="mb-1 block text-xs font-medium text-slate-700">Фирма</label>
+        <label className="mb-1 block text-xs font-medium text-slate-700">{t('upload.company')}</label>
         <select
           value={companyId}
           onChange={(e) => setCompanyId(e.target.value)}
           disabled={isRunning}
           className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50"
         >
-          <option value="">— Изберете фирма —</option>
+          <option value="">{t('upload.selectCompany')}</option>
           {companies.map((company) => (
             <option key={company.id} value={company.id}>
               {company.name}
@@ -317,7 +319,7 @@ export function InvoiceUpload() {
       </div>
 
       <div>
-        <label className="mb-1 block text-xs font-medium text-slate-700">Тип на фактура</label>
+        <label className="mb-1 block text-xs font-medium text-slate-700">{t('upload.invoiceType')}</label>
         <div className="grid grid-cols-2 gap-2">
           <label className="flex cursor-pointer items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50 has-[:checked]:text-blue-700">
             <input
@@ -328,7 +330,7 @@ export function InvoiceUpload() {
               disabled={isRunning}
               className="accent-blue-500"
             />
-            Влезна
+            {t('upload.incoming')}
           </label>
           <label className="flex cursor-pointer items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 has-[:checked]:border-orange-500 has-[:checked]:bg-orange-50 has-[:checked]:text-orange-700">
             <input
@@ -339,21 +341,21 @@ export function InvoiceUpload() {
               disabled={isRunning}
               className="accent-orange-500"
             />
-            Излезна
+            {t('upload.outgoing')}
           </label>
         </div>
       </div>
 
       <div className="flex items-center justify-end gap-2 pt-2">
         <Button type="button" variant="secondary" onClick={closeModal} disabled={isRunning}>
-          {allDone ? 'Затвори' : 'Откажи'}
+          {allDone ? t('upload.close') : t('upload.cancel')}
         </Button>
         <Button type="button" onClick={runAll} disabled={isRunning || jobs.length === 0}>
           {isRunning
-            ? 'Обработува...'
+            ? t('upload.processing')
             : jobs.length > 1
-              ? `Прикачи ${jobs.length} фактури`
-              : 'Прикачи и обработи'}
+              ? t('upload.uploadMultiple', { count: jobs.length })
+              : t('upload.uploadAndProcess')}
         </Button>
       </div>
     </div>

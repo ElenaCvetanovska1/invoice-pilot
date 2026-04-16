@@ -5,6 +5,7 @@ import { InvoiceList } from '@/components/invoices/InvoiceList';
 import { Button } from '@/components/ui/Button';
 import { useCompanies } from '@/hooks/useCompanies';
 import { useInvoices } from '@/hooks/useInvoices';
+import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store/appStore';
 import type { InvoiceType } from '@/types';
@@ -15,6 +16,7 @@ export function InvoicesPage() {
   const openUploadModal = useAppStore((s) => s.openUploadModal);
   const selectedCompanyId = useAppStore((s) => s.selectedCompanyId);
   const setSelectedCompanyId = useAppStore((s) => s.setSelectedCompanyId);
+  const { t } = useTranslation();
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -26,12 +28,12 @@ export function InvoicesPage() {
   const outgoingCount = allInvoices.filter((i) => i.type === 'outgoing').length;
 
   const tabs: { value: InvoiceType; label: string; count: number }[] = [
-    { value: 'incoming', label: 'Влезни', count: incomingCount },
-    { value: 'outgoing', label: 'Излезни', count: outgoingCount },
+    { value: 'incoming', label: t('invoices.incoming'), count: incomingCount },
+    { value: 'outgoing', label: t('invoices.outgoing'), count: outgoingCount },
   ];
 
   return (
-    <Layout title="Фактури" subtitle="Управувајте со влезни и излезни фактури">
+    <Layout title={t('invoices.title')} subtitle={t('invoices.subtitle')}>
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-1 self-start rounded-lg bg-slate-100 p-1">
           {tabs.map((tab) => (
@@ -61,7 +63,7 @@ export function InvoicesPage() {
           ))}
         </div>
         <Button leftIcon={<Upload size={16} />} onClick={openUploadModal}>
-          Прикачи фактура
+          {t('invoices.upload')}
         </Button>
       </div>
 
@@ -75,7 +77,7 @@ export function InvoicesPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Пребарај по број..."
+            placeholder={t('invoices.searchByNumber')}
             className="h-10 w-full rounded-md border border-slate-200 bg-white pl-9 pr-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
           />
         </div>
@@ -84,7 +86,7 @@ export function InvoicesPage() {
           onChange={(e) => setSelectedCompanyId(e.target.value || null)}
           className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
         >
-          <option value="">Сите фирми</option>
+          <option value="">{t('invoices.allCompanies')}</option>
           {companies.map((company) => (
             <option key={company.id} value={company.id}>
               {company.name}
@@ -96,10 +98,10 @@ export function InvoicesPage() {
           onChange={(e) => setStatusFilter(e.target.value)}
           className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
         >
-          <option value="">Сите статуси</option>
-          <option value="unprocessed">Необработена</option>
-          <option value="processed">Обработена</option>
-          <option value="paid">Платена</option>
+          <option value="">{t('invoices.allStatuses')}</option>
+          <option value="unprocessed">{t('invoiceStatus.unprocessed')}</option>
+          <option value="processed">{t('invoiceStatus.processed')}</option>
+          <option value="paid">{t('invoiceStatus.paid')}</option>
         </select>
       </div>
 

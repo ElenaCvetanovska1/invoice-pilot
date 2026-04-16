@@ -2,6 +2,7 @@ import { Building2 } from 'lucide-react';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SkeletonCard } from '@/components/ui/SkeletonRow';
 import { useCompanies } from '@/hooks/useCompanies';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { Company } from '@/types';
 import { CompanyCard } from './CompanyCard';
 
@@ -11,6 +12,7 @@ interface CompanyListProps {
 
 export function CompanyList({ search }: CompanyListProps) {
   const { data: companies = [], isLoading } = useCompanies();
+  const { t } = useTranslation();
 
   if (isLoading) {
     return (
@@ -36,8 +38,8 @@ export function CompanyList({ search }: CompanyListProps) {
     return (
       <EmptyState
         icon={Building2}
-        title="Нема пронајдени фирми"
-        description="Додадете нова фирма или променете го критериумот за пребарување."
+        title={t('companies.noResults')}
+        description={t('companies.noResultsDesc')}
       />
     );
   }

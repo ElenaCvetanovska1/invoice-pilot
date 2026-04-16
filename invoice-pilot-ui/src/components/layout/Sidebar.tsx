@@ -1,19 +1,22 @@
 import { Building2, FileText, LayoutDashboard, Settings, Sparkles, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
+import { useTranslation } from '@/hooks/useTranslation';
+import type { TranslationKey } from '@/hooks/useTranslation';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store/appStore';
 
-const navItems = [
-  { to: '/', label: 'Почетна', icon: LayoutDashboard, end: true },
-  { to: '/companies', label: 'Фирми', icon: Building2 },
-  { to: '/invoices', label: 'Фактури', icon: FileText },
+const navItems: { to: string; labelKey: TranslationKey; icon: typeof LayoutDashboard; end?: boolean }[] = [
+  { to: '/', labelKey: 'nav.home', icon: LayoutDashboard, end: true },
+  { to: '/companies', labelKey: 'nav.companies', icon: Building2 },
+  { to: '/invoices', labelKey: 'nav.invoices', icon: FileText },
 ];
 
 export function Sidebar() {
   const isOpen = useAppStore((s) => s.isMobileSidebarOpen);
   const close = useAppStore((s) => s.closeMobileSidebar);
   const location = useLocation();
+  const { t } = useTranslation();
 
   useEffect(() => {
     close();
@@ -46,7 +49,7 @@ export function Sidebar() {
             type="button"
             onClick={close}
             className="rounded-md p-1 text-slate-400 hover:bg-slate-800 hover:text-white lg:hidden"
-            aria-label="Затвори мени"
+            aria-label={t('nav.closeMenu')}
           >
             <X size={18} />
           </button>
@@ -76,7 +79,7 @@ export function Sidebar() {
                           <span className="absolute left-0 top-1.5 h-6 w-0.5 rounded-r bg-blue-500" />
                         )}
                         <Icon size={18} />
-                        <span>{item.label}</span>
+                        <span>{t(item.labelKey)}</span>
                       </>
                     )}
                   </NavLink>
@@ -92,7 +95,7 @@ export function Sidebar() {
             className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-slate-400 transition-colors hover:bg-slate-800/60 hover:text-white"
           >
             <Settings size={18} />
-            <span>Поставки</span>
+            <span>{t('nav.settings')}</span>
           </button>
         </div>
       </aside>

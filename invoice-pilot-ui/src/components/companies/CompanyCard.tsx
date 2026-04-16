@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { BusinessTypeBadge } from '@/components/ui/Badge';
 import { useInvoices } from '@/hooks/useInvoices';
+import { useTranslation } from '@/hooks/useTranslation';
 import { getInitials } from '@/lib/utils';
 import { useAppStore } from '@/store/appStore';
 import type { Company } from '@/types';
@@ -16,6 +17,7 @@ export function CompanyCard({ company }: CompanyCardProps) {
   const setSelectedCompanyId = useAppStore((s) => s.setSelectedCompanyId);
   const navigate = useNavigate();
   const { data: invoices = [] } = useInvoices({ companyId: company.id });
+  const { t } = useTranslation();
 
   const handleViewInvoices = () => {
     setSelectedCompanyId(company.id);
@@ -30,7 +32,7 @@ export function CompanyCard({ company }: CompanyCardProps) {
         </div>
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-base font-semibold text-slate-900">{company.name}</h3>
-          <p className="mt-0.5 text-xs text-slate-500">ЕДБ: {company.taxId}</p>
+          <p className="mt-0.5 text-xs text-slate-500">{t('companies.taxId')}: {company.taxId}</p>
         </div>
       </div>
 
@@ -45,7 +47,7 @@ export function CompanyCard({ company }: CompanyCardProps) {
         </div>
         <div className="flex items-center gap-2 text-xs text-slate-600">
           <FileText size={14} className="text-slate-400" />
-          <span>{invoices.length} фактури</span>
+          <span>{invoices.length} {t('companies.invoicesCount')}</span>
         </div>
       </div>
 
@@ -56,10 +58,10 @@ export function CompanyCard({ company }: CompanyCardProps) {
           leftIcon={<Pencil size={14} />}
           onClick={() => openCompanyModal(company.id)}
         >
-          Уреди
+          {t('companies.edit')}
         </Button>
         <Button variant="ghost" size="sm" onClick={handleViewInvoices}>
-          Фактури
+          {t('companies.invoices')}
         </Button>
       </div>
     </div>
