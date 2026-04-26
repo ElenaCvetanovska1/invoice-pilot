@@ -6,7 +6,6 @@ namespace InvoicePilot.Api.DTOs;
 public class CreateInvoiceRequest
 {
     public string CompanyId { get; set; } = string.Empty;
-    public string Type { get; set; } = "incoming";
     public string InvoiceNumber { get; set; } = string.Empty;
     public string InvoiceDate { get; set; } = string.Empty;
     public string DueDate { get; set; } = string.Empty;

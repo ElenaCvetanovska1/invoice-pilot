@@ -8,7 +8,6 @@ import { useCreateInvoice, useProcessInvoice } from '@/hooks/useInvoices';
 import { useTranslation } from '@/hooks/useTranslation';
 import { api } from '@/lib/api';
 import { useAppStore } from '@/store/appStore';
-import type { InvoiceType } from '@/types';
 
 type JobStatus = 'pending' | 'uploading' | 'processing' | 'done' | 'error';
 
@@ -29,14 +28,12 @@ export function InvoiceUpload() {
   const selectedCompanyId = useAppStore((s) => s.selectedCompanyId);
   const closeModal = useAppStore((s) => s.closeUploadModal);
   const openDetail = useAppStore((s) => s.openInvoiceDetail);
-  const activeTab = useAppStore((s) => s.activeInvoiceTab);
   const createInvoice = useCreateInvoice();
   const processInvoice = useProcessInvoice();
   const { t } = useTranslation();
 
   const [jobs, setJobs] = useState<UploadJob[]>([]);
   const [companyId, setCompanyId] = useState<string>(selectedCompanyId ?? '');
-  const [type, setType] = useState<InvoiceType>(activeTab);
   const [isRunning, setIsRunning] = useState(false);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
@@ -122,12 +119,11 @@ export function InvoiceUpload() {
 
       const invoice = await createInvoice.mutateAsync({
         companyId,
-        type,
         invoiceNumber: `F-${Date.now().toString().slice(-6)}`,
         invoiceDate: new Date().toISOString().slice(0, 10),
         dueDate: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
-        supplier: type === 'incoming' ? t('common.unknownSupplier') : company?.name ?? '',
-        customer: type === 'incoming' ? company?.name ?? '' : t('common.unknownCustomer'),
+        supplier: t('common.unknownSupplier'),
+        customer: company?.name ?? '',
         items: [],
         netAmount: 0,
         vatAmount: 0,
@@ -316,34 +312,6 @@ export function InvoiceUpload() {
             </option>
           ))}
         </select>
-      </div>
-
-      <div>
-        <label className="mb-1 block text-xs font-medium text-slate-700">{t('upload.invoiceType')}</label>
-        <div className="grid grid-cols-2 gap-2">
-          <label className="flex cursor-pointer items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50 has-[:checked]:text-blue-700">
-            <input
-              type="radio"
-              value="incoming"
-              checked={type === 'incoming'}
-              onChange={() => setType('incoming')}
-              disabled={isRunning}
-              className="accent-blue-500"
-            />
-            {t('upload.incoming')}
-          </label>
-          <label className="flex cursor-pointer items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 has-[:checked]:border-orange-500 has-[:checked]:bg-orange-50 has-[:checked]:text-orange-700">
-            <input
-              type="radio"
-              value="outgoing"
-              checked={type === 'outgoing'}
-              onChange={() => setType('outgoing')}
-              disabled={isRunning}
-              className="accent-orange-500"
-            />
-            {t('upload.outgoing')}
-          </label>
-        </div>
       </div>
 
       <div className="flex items-center justify-end gap-2 pt-2">

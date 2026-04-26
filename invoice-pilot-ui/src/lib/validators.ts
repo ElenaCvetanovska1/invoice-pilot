@@ -16,10 +16,3 @@ export const companySchema = z.object({
 });
 
 export type CompanyFormValues = z.infer<typeof companySchema>;
-
-export const uploadSchema = z.object({
-  companyId: z.string().min(1, 'Изберете фирма'),
-  type: z.enum(['incoming', 'outgoing']),
-});
-
-export type UploadFormValues = z.infer<typeof uploadSchema>;

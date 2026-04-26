@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import type { BusinessType, InvoiceStatus, InvoiceType } from '@/types';
+import type { BusinessType, InvoiceStatus } from '@/types';
 import {
   getBusinessTypeLabel,
   getInvoiceStatusLabel,
-  getInvoiceTypeLabel,
 } from '@/lib/utils';
 
 type Tone = 'gray' | 'blue' | 'green' | 'orange' | 'red' | 'amber' | 'violet';
@@ -47,15 +46,6 @@ const statusTone: Record<InvoiceStatus, Tone> = {
 
 export function InvoiceStatusBadge({ status }: { status: InvoiceStatus }) {
   return <Badge tone={statusTone[status]}>{getInvoiceStatusLabel(status)}</Badge>;
-}
-
-const typeTone: Record<InvoiceType, Tone> = {
-  incoming: 'blue',
-  outgoing: 'orange',
-};
-
-export function InvoiceTypeBadge({ type }: { type: InvoiceType }) {
-  return <Badge tone={typeTone[type]}>{getInvoiceTypeLabel(type)}</Badge>;
 }
 
 const businessTone: Record<BusinessType, Tone> = {

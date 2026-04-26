@@ -1,4 +1,3 @@
-export type InvoiceType = 'incoming' | 'outgoing';
 export type InvoiceStatus = 'unprocessed' | 'processed' | 'paid';
 export type BusinessType = 'trade' | 'services' | 'production' | 'agriculture' | 'other';
 
@@ -65,7 +64,6 @@ export interface InvoiceSummary {
 export interface Invoice {
   id: string;
   companyId: string;
-  type: InvoiceType;
   invoiceNumber: string;
   invoiceDate: string;
   dueDate: string;
@@ -106,7 +104,6 @@ export interface CreateCompanyRequest {
 
 export interface CreateInvoiceRequest {
   companyId: string;
-  type: InvoiceType;
   invoiceNumber: string;
   invoiceDate: string;
   dueDate: string;

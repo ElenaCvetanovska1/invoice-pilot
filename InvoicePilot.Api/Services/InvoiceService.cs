@@ -27,13 +27,11 @@ public class InvoiceService : IInvoiceService
 
     private void Persist() => _store.Save(_invoices);
 
-    public IEnumerable<InvoiceDto> GetAll(string? companyId, string? type, string? status)
+    public IEnumerable<InvoiceDto> GetAll(string? companyId, string? status)
     {
         var query = _invoices.AsEnumerable();
         if (!string.IsNullOrWhiteSpace(companyId))
             query = query.Where(i => i.CompanyId == companyId);
-        if (!string.IsNullOrWhiteSpace(type))
-            query = query.Where(i => i.Type == type);
         if (!string.IsNullOrWhiteSpace(status))
             query = query.Where(i => i.Status == status);
         return query.Select(ToDto);
@@ -50,7 +48,6 @@ public class InvoiceService : IInvoiceService
         var invoice = new Invoice
         {
             CompanyId = request.CompanyId,
-            Type = request.Type,
             InvoiceNumber = request.InvoiceNumber,
             InvoiceDate = request.InvoiceDate,
             DueDate = request.DueDate,
@@ -100,7 +97,6 @@ public class InvoiceService : IInvoiceService
             if (invoice is null) return null;
 
             invoice.CompanyId = request.CompanyId;
-            invoice.Type = request.Type;
             invoice.InvoiceNumber = request.InvoiceNumber;
             invoice.InvoiceDate = request.InvoiceDate;
             invoice.DueDate = request.DueDate;
@@ -338,7 +334,6 @@ public class InvoiceService : IInvoiceService
         {
             Id = i.Id,
             CompanyId = i.CompanyId,
-            Type = i.Type,
             InvoiceNumber = i.InvoiceNumber,
             InvoiceDate = i.InvoiceDate,
             DueDate = i.DueDate,

@@ -1,7 +1,7 @@
 import { Plus, Save, Sparkles, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { InvoiceStatusBadge, InvoiceTypeBadge } from '@/components/ui/Badge';
+import { InvoiceStatusBadge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { useCompanies } from '@/hooks/useCompanies';
 import { useInvoice, useProcessInvoice, useUpdateInvoice } from '@/hooks/useInvoices';
@@ -218,7 +218,6 @@ export function InvoiceDetail() {
 
     const payload: CreateInvoiceRequest = {
       companyId: invoice.companyId,
-      type: invoice.type,
       invoiceNumber: form.invoiceNumber,
       invoiceDate: form.invoiceDate,
       dueDate: form.dueDate,
@@ -263,7 +262,6 @@ export function InvoiceDetail() {
                 {invoice?.invoiceNumber || t('invoiceDetail.invoice')}
               </h2>
               {invoice && <InvoiceStatusBadge status={invoice.status} />}
-              {invoice && <InvoiceTypeBadge type={invoice.type} />}
             </div>
             {company && <p className="mt-0.5 truncate text-xs text-slate-500">{company.name}</p>}
           </div>

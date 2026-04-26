@@ -1,12 +1,8 @@
 import { create } from 'zustand';
-import type { InvoiceType } from '@/types';
 
 interface AppState {
   selectedCompanyId: string | null;
   setSelectedCompanyId: (id: string | null) => void;
-
-  activeInvoiceTab: InvoiceType;
-  setActiveInvoiceTab: (tab: InvoiceType) => void;
 
   isCompanyModalOpen: boolean;
   editingCompanyId: string | null;
@@ -29,9 +25,6 @@ interface AppState {
 export const useAppStore = create<AppState>((set) => ({
   selectedCompanyId: null,
   setSelectedCompanyId: (id) => set({ selectedCompanyId: id }),
-
-  activeInvoiceTab: 'incoming',
-  setActiveInvoiceTab: (tab) => set({ activeInvoiceTab: tab }),
 
   isCompanyModalOpen: false,
   editingCompanyId: null,

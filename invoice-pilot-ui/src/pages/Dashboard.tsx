@@ -11,18 +11,15 @@ import {
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useDropzone } from 'react-dropzone';
-import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Layout } from '@/components/layout/Layout';
-import { InvoiceTypeBadge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import { useCompanies } from '@/hooks/useCompanies';
-import { useCreateInvoice, useInvoices, useProcessInvoice } from '@/hooks/useInvoices';
+import { useCreateInvoice, useProcessInvoice } from '@/hooks/useInvoices';
 import { useTranslation } from '@/hooks/useTranslation';
 import { api } from '@/lib/api';
-import { formatCurrency, formatDate } from '@/lib/utils';
 import { useAppStore } from '@/store/appStore';
-import type { InvoiceType } from '@/types';
 
 type JobStatus = 'pending' | 'uploading' | 'processing' | 'done' | 'error';
 
@@ -39,9 +36,7 @@ interface UploadJob {
 const MAX_SIZE = 10 * 1024 * 1024;
 
 export function Dashboard() {
-  const navigate = useNavigate();
   const { data: companies = [] } = useCompanies();
-  const { data: invoices = [] } = useInvoices();
   const createInvoice = useCreateInvoice();
   const processInvoice = useProcessInvoice();
   const openDetail = useAppStore((s) => s.openInvoiceDetail);
@@ -49,9 +44,7 @@ export function Dashboard() {
 
   const [jobs, setJobs] = useState<UploadJob[]>([]);
   const [companyId, setCompanyId] = useState<string>('');
-  const [type, setType] = useState<InvoiceType>('incoming');
   const [isRunning, setIsRunning] = useState(false);
-  const [tab, setTab] = useState<'unprocessed' | 'processed'>('processed');
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
   const addFiles = (files: File[]) => {
@@ -131,12 +124,11 @@ export function Dashboard() {
 
       const invoice = await createInvoice.mutateAsync({
         companyId,
-        type,
         invoiceNumber: `F-${Date.now().toString().slice(-6)}`,
         invoiceDate: new Date().toISOString().slice(0, 10),
         dueDate: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
-        supplier: type === 'incoming' ? t('common.unknownSupplier') : company?.name ?? '',
-        customer: type === 'incoming' ? company?.name ?? '' : t('common.unknownCustomer'),
+        supplier: t('common.unknownSupplier'),
+        customer: company?.name ?? '',
         items: [],
         netAmount: 0,
         vatAmount: 0,
@@ -171,15 +163,6 @@ export function Dashboard() {
 
   const pendingCount = jobs.filter((j) => j.status === 'pending' || j.status === 'error').length;
   const allDone = jobs.length > 0 && jobs.every((j) => j.status === 'done');
-
-  const unprocessed = invoices.filter((i) => i.status === 'unprocessed');
-  const processed = invoices.filter((i) => i.status !== 'unprocessed');
-  const visible = (tab === 'unprocessed' ? unprocessed : processed)
-    .slice()
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice(0, 12);
-
-  const companyName = (id: string) => companies.find((c) => c.id === id)?.name ?? '—';
 
   return (
     <Layout title={t('dashboard.title')} subtitle={t('dashboard.subtitle')}>
@@ -252,54 +235,16 @@ export function Dashboard() {
                 <label className="mb-1.5 block text-[10px] font-medium uppercase tracking-[0.2em] text-slate-400">
                   {t('dashboard.company')}
                 </label>
-                <select
+                <Select
                   value={companyId}
-                  onChange={(e) => setCompanyId(e.target.value)}
+                  onChange={setCompanyId}
                   disabled={isRunning}
-                  className="h-10 w-full rounded-lg border border-white/15 bg-white/[0.06] px-3 text-sm text-white backdrop-blur focus:border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-300/20 disabled:opacity-60"
-                >
-                  <option value="" className="bg-slate-900">
-                    {t('dashboard.selectCompany')}
-                  </option>
-                  {companies.map((company) => (
-                    <option key={company.id} value={company.id} className="bg-slate-900">
-                      {company.name}
-                    </option>
-                  ))}
-                </select>
+                  variant="glass"
+                  placeholder={t('dashboard.selectCompany')}
+                  options={companies.map((c) => ({ value: c.id, label: c.name }))}
+                />
               </div>
 
-              <div>
-                <label className="mb-1.5 block text-[10px] font-medium uppercase tracking-[0.2em] text-slate-400">
-                  {t('dashboard.invoiceType')}
-                </label>
-                <div className="inline-flex w-full rounded-lg border border-white/15 bg-white/[0.04] p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setType('incoming')}
-                    disabled={isRunning}
-                    className={`flex-1 rounded-md px-3 py-2 text-xs font-medium transition ${
-                      type === 'incoming'
-                        ? 'bg-gradient-to-b from-amber-200 to-amber-400 text-slate-900 shadow'
-                        : 'text-slate-300 hover:text-white'
-                    }`}
-                  >
-                    {t('dashboard.incoming')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setType('outgoing')}
-                    disabled={isRunning}
-                    className={`flex-1 rounded-md px-3 py-2 text-xs font-medium transition ${
-                      type === 'outgoing'
-                        ? 'bg-gradient-to-b from-amber-200 to-amber-400 text-slate-900 shadow'
-                        : 'text-slate-300 hover:text-white'
-                    }`}
-                  >
-                    {t('dashboard.outgoing')}
-                  </button>
-                </div>
-              </div>
             </div>
           </div>
         </div>
@@ -448,119 +393,6 @@ export function Dashboard() {
         </section>
       )}
 
-      {/* INVOICES TABS */}
-      <section className="mt-8">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
-            <button
-              type="button"
-              onClick={() => setTab('processed')}
-              className={`relative rounded-lg px-4 py-2 text-sm font-medium transition ${
-                tab === 'processed' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {t('dashboard.processed')}
-              <span
-                className={`ml-2 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-semibold ${
-                  tab === 'processed' ? 'bg-emerald-400 text-slate-900' : 'bg-slate-100 text-slate-600'
-                }`}
-              >
-                {processed.length}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab('unprocessed')}
-              className={`relative rounded-lg px-4 py-2 text-sm font-medium transition ${
-                tab === 'unprocessed' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {t('dashboard.unprocessed')}
-              <span
-                className={`ml-2 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-semibold ${
-                  tab === 'unprocessed' ? 'bg-amber-400 text-slate-900' : 'bg-slate-100 text-slate-600'
-                }`}
-              >
-                {unprocessed.length}
-              </span>
-            </button>
-          </div>
-          <button
-            type="button"
-            onClick={() => navigate('/invoices')}
-            className="text-xs font-medium text-slate-500 hover:text-slate-900"
-          >
-            {t('dashboard.viewAll')}
-          </button>
-        </div>
-
-        {visible.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-16 text-center">
-            <p className="text-sm text-slate-500">
-              {tab === 'unprocessed' ? t('dashboard.noUnprocessed') : t('dashboard.noProcessed')}
-            </p>
-          </div>
-        ) : (
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {visible.map((invoice) => (
-              <li key={invoice.id}>
-                <button
-                  type="button"
-                  onClick={() => openDetail(invoice.id)}
-                  className="group relative flex w-full flex-col rounded-2xl border border-slate-200 bg-white p-5 text-left transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-lg"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
-                        {invoice.invoiceNumber}
-                      </p>
-                      <p className="mt-1 truncate text-sm font-semibold text-slate-900">
-                        {companyName(invoice.companyId)}
-                      </p>
-                    </div>
-                    <InvoiceTypeBadge type={invoice.type} />
-                  </div>
-                  <div className="mt-5 flex items-end justify-between">
-                    <div>
-                      <p className="text-[11px] text-slate-400">{t('dashboard.amount')}</p>
-                      <p className="text-lg font-semibold text-slate-900">
-                        {formatCurrency(invoice.totalAmount)}
-                      </p>
-                    </div>
-                    <p className="text-xs text-slate-500">{formatDate(invoice.invoiceDate)}</p>
-                  </div>
-                  <div
-                    className={`absolute inset-x-0 bottom-0 h-0.5 rounded-b-2xl ${
-                      invoice.status === 'unprocessed'
-                        ? 'bg-gradient-to-r from-amber-300 to-amber-500'
-                        : invoice.status === 'paid'
-                          ? 'bg-gradient-to-r from-emerald-400 to-emerald-600'
-                          : 'bg-gradient-to-r from-indigo-400 to-indigo-600'
-                    }`}
-                  />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {/* COMPACT STATS STRIP */}
-      <section className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <MiniStat label={t('dashboard.statCompanies')} value={companies.length} />
-        <MiniStat label={t('dashboard.statIncoming')} value={invoices.filter((i) => i.type === 'incoming').length} />
-        <MiniStat label={t('dashboard.statOutgoing')} value={invoices.filter((i) => i.type === 'outgoing').length} />
-        <MiniStat label={t('dashboard.statUnpaid')} value={invoices.filter((i) => i.status !== 'paid').length} />
-      </section>
     </Layout>
-  );
-}
-
-function MiniStat({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
-      <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">{label}</p>
-      <p className="mt-0.5 text-xl font-semibold text-slate-900">{value}</p>
-    </div>
   );
 }

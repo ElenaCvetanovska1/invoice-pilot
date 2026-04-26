@@ -28,10 +28,9 @@ public class InvoicesController : ControllerBase
     [HttpGet]
     public ActionResult<IEnumerable<InvoiceDto>> GetAll(
         [FromQuery] string? companyId,
-        [FromQuery] string? type,
         [FromQuery] string? status)
     {
-        return Ok(_service.GetAll(companyId, type, status));
+        return Ok(_service.GetAll(companyId, status));
     }
 
     [HttpGet("{id}")]

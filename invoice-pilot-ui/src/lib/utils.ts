@@ -1,4 +1,4 @@
-import type { BusinessType, InvoiceStatus, InvoiceType } from '@/types';
+import type { BusinessType, InvoiceStatus } from '@/types';
 import { t } from '@/lib/i18n';
 
 export function formatCurrency(amount: number): string {
@@ -27,10 +27,6 @@ const statusKeys: Record<InvoiceStatus, 'invoiceStatus.unprocessed' | 'invoiceSt
 
 export function getInvoiceStatusLabel(status: InvoiceStatus): string {
   return t(statusKeys[status] ?? status);
-}
-
-export function getInvoiceTypeLabel(type: InvoiceType): string {
-  return t(type === 'incoming' ? 'invoiceType.incoming' : 'invoiceType.outgoing');
 }
 
 const businessKeys: Record<BusinessType, 'businessType.trade' | 'businessType.services' | 'businessType.production' | 'businessType.agriculture' | 'businessType.other'> = {

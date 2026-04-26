@@ -1,11 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
-import type { CreateInvoiceRequest, Invoice, InvoiceStatus, InvoiceType } from '@/types';
+import type { CreateInvoiceRequest, Invoice, InvoiceStatus } from '@/types';
 
 interface InvoiceFilters {
   companyId?: string;
-  type?: InvoiceType;
   status?: InvoiceStatus;
 }
 
@@ -15,7 +14,6 @@ export function useInvoices(filters: InvoiceFilters = {}) {
     queryFn: async () => {
       const params: Record<string, string> = {};
       if (filters.companyId) params.companyId = filters.companyId;
-      if (filters.type) params.type = filters.type;
       if (filters.status) params.status = filters.status;
       const { data } = await api.get<Invoice[]>('/api/invoices', { params });
       return data;

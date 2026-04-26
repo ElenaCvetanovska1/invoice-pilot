@@ -23,9 +23,6 @@ const mk: Record<string, string> = {
   'dashboard.camera': 'Камера',
   'dashboard.company': 'Фирма',
   'dashboard.selectCompany': '— Изберете фирма —',
-  'dashboard.invoiceType': 'Тип на фактура',
-  'dashboard.incoming': 'Влезна',
-  'dashboard.outgoing': 'Излезна',
   'dashboard.processedInvoices': 'Обработени фактури',
   'dashboard.processing': 'Во обработка',
   'dashboard.readyToProcess': 'Подготвени за обработка',
@@ -45,8 +42,6 @@ const mk: Record<string, string> = {
   'dashboard.noProcessed': 'Сè уште нема обработени фактури',
   'dashboard.amount': 'Износ',
   'dashboard.statCompanies': 'Фирми',
-  'dashboard.statIncoming': 'Влезни',
-  'dashboard.statOutgoing': 'Излезни',
   'dashboard.statUnpaid': 'Неплатени',
 
   // Companies page
@@ -96,15 +91,9 @@ const mk: Record<string, string> = {
   'invoiceStatus.processed': 'Обработена',
   'invoiceStatus.paid': 'Платена',
 
-  // Invoice types
-  'invoiceType.incoming': 'Влезна',
-  'invoiceType.outgoing': 'Излезна',
-
   // Invoices page
   'invoices.title': 'Фактури',
-  'invoices.subtitle': 'Управувајте со влезни и излезни фактури',
-  'invoices.incoming': 'Влезни',
-  'invoices.outgoing': 'Излезни',
+  'invoices.subtitle': 'Управувајте со фактурите',
   'invoices.upload': 'Прикачи фактура',
   'invoices.searchByNumber': 'Пребарај по број...',
   'invoices.allCompanies': 'Сите фирми',
@@ -128,6 +117,22 @@ const mk: Record<string, string> = {
   'invoiceList.confirmDelete': 'Дали сте сигурни дека сакате да ја избришете оваа фактура?',
   'invoiceList.deleteSuccess': 'Фактурата е избришана',
   'invoiceList.deleteError': 'Настана грешка при бришење',
+  'invoiceList.selectAll': 'Избери ги сите',
+  'invoiceList.selectRow': 'Избери фактура',
+  'invoiceList.selectedCount': 'Избрани {count} фактури',
+  'invoiceList.clearSelection': 'Откажи избор',
+  'invoiceList.exportCsv': 'Извези CSV',
+  'invoiceList.exportXml': 'Извези XML',
+  'invoiceList.download': 'Преземи',
+  'invoiceList.deleteSelected': 'Избриши',
+  'invoiceList.exportSuccess': 'Извезени {count} фактури',
+  'invoiceList.exportError': 'Грешка при извоз',
+  'invoiceList.downloadSuccess': 'Преземени {count} фајлови',
+  'invoiceList.downloadPartial': 'Преземени {downloaded} · прескокнати {skipped} · неуспешни {failed}',
+  'invoiceList.downloadNone': 'Нема достапни фајлови за преземање',
+  'invoiceList.confirmBulkDelete': 'Бришење на {count} фактури? Ова не може да се врати.',
+  'invoiceList.bulkDeleteSuccess': 'Избришани {count} фактури',
+  'invoiceList.bulkDeletePartial': '{success} избришани, {failed} неуспешни',
 
   // Invoice detail
   'invoiceDetail.invoice': 'Фактура',
@@ -208,9 +213,6 @@ const mk: Record<string, string> = {
   'upload.done': 'Готово',
   'upload.company': 'Фирма',
   'upload.selectCompany': '— Изберете фирма —',
-  'upload.invoiceType': 'Тип на фактура',
-  'upload.incoming': 'Влезна',
-  'upload.outgoing': 'Излезна',
   'upload.close': 'Затвори',
   'upload.cancel': 'Откажи',
   'upload.processing': 'Обработува...',
@@ -228,7 +230,6 @@ const mk: Record<string, string> = {
   // Common
   'common.error': 'Грешка',
   'common.unknownSupplier': 'Непознат добавувач',
-  'common.unknownCustomer': 'Непознат купувач',
   'common.selectCompanyFirst': 'Изберете фирма пред обработка',
 } as const;
 
@@ -255,9 +256,6 @@ const en: Record<string, string> = {
   'dashboard.camera': 'Camera',
   'dashboard.company': 'Company',
   'dashboard.selectCompany': '— Select company —',
-  'dashboard.invoiceType': 'Invoice type',
-  'dashboard.incoming': 'Incoming',
-  'dashboard.outgoing': 'Outgoing',
   'dashboard.processedInvoices': 'Processed invoices',
   'dashboard.processing': 'Processing',
   'dashboard.readyToProcess': 'Ready to process',
@@ -277,8 +275,6 @@ const en: Record<string, string> = {
   'dashboard.noProcessed': 'No processed invoices yet',
   'dashboard.amount': 'Amount',
   'dashboard.statCompanies': 'Companies',
-  'dashboard.statIncoming': 'Incoming',
-  'dashboard.statOutgoing': 'Outgoing',
   'dashboard.statUnpaid': 'Unpaid',
 
   // Companies page
@@ -328,15 +324,9 @@ const en: Record<string, string> = {
   'invoiceStatus.processed': 'Processed',
   'invoiceStatus.paid': 'Paid',
 
-  // Invoice types
-  'invoiceType.incoming': 'Incoming',
-  'invoiceType.outgoing': 'Outgoing',
-
   // Invoices page
   'invoices.title': 'Invoices',
-  'invoices.subtitle': 'Manage incoming and outgoing invoices',
-  'invoices.incoming': 'Incoming',
-  'invoices.outgoing': 'Outgoing',
+  'invoices.subtitle': 'Manage your invoices',
   'invoices.upload': 'Upload invoice',
   'invoices.searchByNumber': 'Search by number...',
   'invoices.allCompanies': 'All companies',
@@ -360,6 +350,22 @@ const en: Record<string, string> = {
   'invoiceList.confirmDelete': 'Are you sure you want to delete this invoice?',
   'invoiceList.deleteSuccess': 'Invoice deleted',
   'invoiceList.deleteError': 'An error occurred while deleting',
+  'invoiceList.selectAll': 'Select all',
+  'invoiceList.selectRow': 'Select invoice',
+  'invoiceList.selectedCount': '{count} selected',
+  'invoiceList.clearSelection': 'Clear selection',
+  'invoiceList.exportCsv': 'Export CSV',
+  'invoiceList.exportXml': 'Export XML',
+  'invoiceList.download': 'Download',
+  'invoiceList.deleteSelected': 'Delete',
+  'invoiceList.exportSuccess': 'Exported {count} invoices',
+  'invoiceList.exportError': 'Export failed',
+  'invoiceList.downloadSuccess': 'Downloaded {count} files',
+  'invoiceList.downloadPartial': 'Downloaded {downloaded} · skipped {skipped} · failed {failed}',
+  'invoiceList.downloadNone': 'No files available to download',
+  'invoiceList.confirmBulkDelete': 'Delete {count} invoices? This cannot be undone.',
+  'invoiceList.bulkDeleteSuccess': '{count} invoices deleted',
+  'invoiceList.bulkDeletePartial': '{success} deleted, {failed} failed',
 
   // Invoice detail
   'invoiceDetail.invoice': 'Invoice',
@@ -440,9 +446,6 @@ const en: Record<string, string> = {
   'upload.done': 'Done',
   'upload.company': 'Company',
   'upload.selectCompany': '— Select company —',
-  'upload.invoiceType': 'Invoice type',
-  'upload.incoming': 'Incoming',
-  'upload.outgoing': 'Outgoing',
   'upload.close': 'Close',
   'upload.cancel': 'Cancel',
   'upload.processing': 'Processing...',
@@ -460,7 +463,6 @@ const en: Record<string, string> = {
   // Common
   'common.error': 'Error',
   'common.unknownSupplier': 'Unknown supplier',
-  'common.unknownCustomer': 'Unknown customer',
   'common.selectCompanyFirst': 'Select a company before processing',
 };
 

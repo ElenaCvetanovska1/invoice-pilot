@@ -4,7 +4,7 @@ namespace InvoicePilot.Api.Services;
 
 public interface IInvoiceService
 {
-    IEnumerable<InvoiceDto> GetAll(string? companyId, string? type, string? status);
+    IEnumerable<InvoiceDto> GetAll(string? companyId, string? status);
     InvoiceDto? GetById(string id);
     InvoiceDto Create(CreateInvoiceRequest request);
     InvoiceDto? Update(string id, CreateInvoiceRequest request);
